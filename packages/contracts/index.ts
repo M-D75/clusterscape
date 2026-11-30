@@ -1,5 +1,5 @@
 import { z } from 'zod';
-const node = z.object({ id: z.string(), name: z.string(), kind: z.enum(['standard', 'memory', 'gpu', 'access']), cpus: z.number().int().nonnegative(), memory: z.number().finite().nonnegative(), gpus: z.number().int().nonnegative(), partitions: z.array(z.string()), status: z.enum(['ready', 'maintenance','invalid','down']), usage: z.number().min(0).max(100).nullable(), responding:z.boolean().nullable().optional(),capacityBasis:z.enum(['source-exact','representative']).optional(),referenceState:z.object({scheduler:z.enum(['idle','alloc','mix','inval','down']),responding:z.boolean().nullable()}).optional(), memoryUsed:z.number().finite().nonnegative().nullable().optional() });
+const node = z.object({ id: z.string(), name: z.string(), kind: z.string().min(1), extraResources: z.array(z.object({type:z.string().min(1), unit:z.string().min(1), capacity:z.number().finite().nonnegative()})).refine(list=>new Set(list.map(r=>JSON.stringify([r.type,r.unit]))).size===list.length, 'Ressource supplémentaire dupliquée').optional(), cpus: z.number().int().nonnegative(), memory: z.number().finite().nonnegative(), gpus: z.number().int().nonnegative(), partitions: z.array(z.string()), status: z.enum(['ready', 'maintenance','invalid','down']), usage: z.number().min(0).max(100).nullable(), responding:z.boolean().nullable().optional(),capacityBasis:z.enum(['source-exact','representative']).optional(),referenceState:z.object({scheduler:z.enum(['idle','alloc','mix','inval','down']),responding:z.boolean().nullable()}).optional(), memoryUsed:z.number().finite().nonnegative().nullable().optional() });
 const allocation = z.object({ nodeId: z.string(), cpus: z.number().int().positive(), memory: z.number().finite().positive(), gpus: z.number().int().nonnegative() });
 const reservation = z.object({ id: z.string(), jobId: z.string(), status: z.enum(['planned','active','finished']), startsAt: z.string().datetime(), endsAt: z.string().datetime(), allocations: z.array(allocation).min(1) });
 const job = z.object({ id: z.string(), submittedAt:z.string().datetime().optional(), name: z.string(), user: z.string(), partition: z.string(), status: z.enum(['running', 'queued', 'finished', 'failed']), waitingReason: z.string().nullable(), request: z.object({cpus:z.number().int().positive(), memory:z.number().finite().positive(), gpus:z.number().int().nonnegative(), nodeCount:z.number().int().positive()}), allocations: z.array(allocation) });
@@ -10,7 +10,7 @@ export function validate(input: unknown): Snapshot {
     if(s.clock.cycleStep!==undefined&&(!s.clock.cycleSteps||s.clock.cycleStep>=s.clock.cycleSteps))throw Error('Position de cycle invalide');
     if (s.topology.users.length !== new Set(s.topology.users).size)
         throw Error('Utilisateur dupliqué');
-    for(const p of s.topology.partitions)if(p.limitHours===null&&!p.limitUnlimited)throw Error('Durée absente sans limite illimitée');
+
     const ids = new Set(s.state.nodes.map(n => n.id));
     if(s.topology.communication&&ids.has(s.topology.communication.id))throw Error('Identité logique confondue avec un nœud de calcul');
     const ps = new Set(s.topology.partitions.map(p => p.id));
@@ -20,7 +20,7 @@ export function validate(input: unknown): Snapshot {
         if(n.memoryUsed!=null&&n.memoryUsed>n.memory)throw Error('Mesure mémoire supérieure à capacité');
         if (n.partitions.length !== new Set(n.partitions).size || n.partitions.some(p => !ps.has(p)))
             throw Error('Partition inconnue ou dupliquée');
-        if (n.kind === 'access' && (n.cpus || n.memory || n.gpus || n.partitions.length))
+        if (n.kind === 'access' && (n.cpus || n.memory || n.gpus || n.extraResources?.some(r=>r.capacity>0) || n.partitions.length))
             throw Error('Accès hors calcul');
     }
     for (const j of s.state.jobs) {

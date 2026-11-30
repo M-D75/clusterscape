@@ -1,29 +1,75 @@
-import{useRef}from'react';import{useFrame}from'@react-three/fiber';import{Line}from'@react-three/drei';import{Group,Mesh,BoxGeometry,CylinderGeometry,TorusGeometry,OctahedronGeometry,SphereGeometry}from'three';import type{Snapshot}from'../../../packages/contracts';import{resourceReading,measuredRatio,cpuMotion}from'../../../packages/world/resources';
-const angular=new CylinderGeometry(1,1,1,4);
-const box=new BoxGeometry(1,1,1),cylinder=new CylinderGeometry(1,1,1,10),tower=new CylinderGeometry(.78,1,1,8),ring=new TorusGeometry(1,.12,4,12),core=new OctahedronGeometry(1),puff=new SphereGeometry(1,6,4);
-function Plus({position,opacity}:{position:[number,number,number];opacity:number}){return <group position={position}>{[[.24,.045,.04],[.045,.24,.04]].map((scale,i)=><mesh key={i} geometry={box} scale={scale as [number,number,number]}><meshBasicMaterial color="#e7e3c7" transparent opacity={opacity}/></mesh>)}</group>;}
+import {BuildingDetail} from './CampusDetails';
+import {computeHall,turbine,impeller,cassette} from './ComputeArchitecture';
+import {useRef} from 'react';
+import {useFrame} from '@react-three/fiber';
+import {Line} from '@react-three/drei';
+import {Group,BoxGeometry,CylinderGeometry} from 'three';
+import type {Snapshot} from '../../../packages/contracts';
+import {installedResources,visualCapacity,resourceReading,measuredRatio,cpuMotion,type CapacityRange} from '../../../packages/world/resources';
+const box=new BoxGeometry(1,1,1), cylinder=new CylinderGeometry(1,1,1,16);
 function Frame({center,width,depth,allocated,reserved,opacity}:{center:[number,number,number];width:number;depth:number;allocated:boolean;reserved:boolean;opacity:number}){if(!allocated&&!reserved)return null;const[x,y,z]=center;return <Line points={[[x-width/2,y,z-depth/2],[x+width/2,y,z-depth/2],[x+width/2,y,z+depth/2],[x-width/2,y,z+depth/2],[x-width/2,y,z-depth/2]]} color={allocated?'#a4f1ca':'#a7bfff'} dashed={!allocated&&reserved} lineWidth={2} transparent opacity={opacity}/>;}
-export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,onSelect}:{s:Snapshot;id:string;detail:number;dim:boolean;selected:boolean;stale:boolean;reducedMotion:boolean;onSelect:()=>void}){
- const n=s.state.nodes.find(n=>n.id===id)!;const r=resourceReading(s,id);const fan=useRef<Group>(null);const steam=useRef<Group>(null);const phase=useRef(0);const motion=cpuMotion(r.cpu.usage,n.status!=='ready'||n.responding===false,stale,reducedMotion);const opacity=dim?.14:1;const shell=n.status==='invalid'?'#a5946b':n.status==='down'?'#566370':n.status==='maintenance'?'#9f7067':'#819eab';const fill=measuredRatio(r.memory.used,r.memory.capacity);const cpuPositions=Array.from({length:r.cpu.modules},(_,i)=>[-.89+(i%2)*.36,.32+Math.floor(i/2)*.42] as const);
- useFrame((_,delta)=>{if(motion<=0||detail<=0)return;phase.current+=Math.min(.05,delta)*motion;if(fan.current)fan.current.rotation.z=phase.current*3;if(steam.current)steam.current.children.forEach((child,i)=>{const progress=(phase.current*.45+i/3)%1;child.position.y=1.08+progress*.8;child.position.x=-.72+progress*.13;child.scale.setScalar(.055+progress*.08);});});
- if(n.kind==='access')return <group onClick={e=>{e.stopPropagation();onSelect();}}><mesh geometry={box} position={[0,.28,0]} scale={[1.6,.55,1.2]}><meshStandardMaterial color="#9baeb8" transparent opacity={opacity}/></mesh><mesh geometry={cylinder} position={[0,.66,0]} scale={[.2,.3,.2]}><meshStandardMaterial color="#c1d3dc" transparent opacity={opacity}/></mesh></group>;
+export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,onSelect,onResource,ranges,highlight,selectedResource}:{
+ s:Snapshot;id:string;detail:number;dim:boolean;selected:boolean;stale:boolean;reducedMotion:boolean;
+ onSelect:()=>void;onResource:(kind:string)=>void;ranges:Map<string,CapacityRange>;highlight:string;selectedResource:string|null
+}){
+ const n=s.state.nodes.find(n=>n.id===id)!;
+ const r=resourceReading(s,id);
+ const rotors=useRef<(Group|null)[]>([]);
+ const steam=useRef<Group>(null);
+ const motion=cpuMotion(r.cpu.usage,n.status!=='ready'||n.responding===false,stale,reducedMotion);
+ const opacity=dim?.16:1;
+ const fill=measuredRatio(r.memory.used,r.memory.capacity);
+ const phase=useRef(0);
+ useFrame((_,delta)=>{
+   if(motion<=0||detail<=0)return;
+   phase.current+=Math.min(.05,delta)*motion;
+   for(const fan of rotors.current) if(fan)fan.rotation.z=phase.current*3;
+   if(steam.current)steam.current.children.forEach((p,i)=>{p.position.y=.84+((phase.current*.32+i/3)%1)*.48;});
+ });
+ if(n.kind==='access')return <group onClick={e=>{e.stopPropagation();onSelect();}}>{detail>.2&&!dim&&<BuildingDetail kind="access"/>}<mesh geometry={box} position={[0,.28,0]} scale={[1.6,.55,1.2]}><meshStandardMaterial color="#9baeb8" transparent opacity={opacity}/></mesh><mesh geometry={cylinder} position={[0,.66,0]} scale={[.2,.3,.2]}><meshStandardMaterial color="#c1d3dc" transparent opacity={opacity}/></mesh></group>;
  return <group onClick={e=>{e.stopPropagation();onSelect();}}>
  <mesh geometry={box} position={[0,.04,0]} scale={[2.52,.08,2.3]}><meshStandardMaterial color={selected?'#42606e':'#233b48'} transparent opacity={opacity}/></mesh>
- {/* CPU à gauche : socle industriel, tours et turbine. */}
- <mesh geometry={box} position={[-.66,.25,.38]} scale={[1.02,.42,1.0]}><meshStandardMaterial color={shell} emissive={selected?'#284b5d':'#000000'} transparent opacity={opacity}/></mesh>
- {cpuPositions.map(([x,z],i)=><group key={i}><mesh geometry={tower} position={[x,.83,z]} scale={[.14,.82,.14]}><meshStandardMaterial color="#b6c6cb" transparent opacity={opacity*(i<2?1:Math.min(1,detail/.3))}/></mesh>{detail>0&&<mesh geometry={cylinder} position={[x,1.25,z]} scale={[.17,.08,.17]}><meshStandardMaterial color="#d8e2df" transparent opacity={detail*opacity}/></mesh>}</group>)}
- {detail>0&&<group position={[-.67,.5,.91]}><mesh geometry={ring} scale={.22}><meshStandardMaterial color="#b4c7d0" transparent opacity={detail*opacity}/></mesh><group ref={fan}>{[0,1,2].map(i=><mesh key={i} geometry={box} rotation={[0,0,i*Math.PI*2/3]} position={[0,0,.01]} scale={[.04,.33,.035]}><meshStandardMaterial color={r.cpu.usage===null?'#c4c5c3':'#acd5d4'} emissive={r.cpu.usage===null?'#000000':'#254348'} transparent opacity={detail*opacity}/></mesh>)}</group></group>}
- {motion>0&&detail>.6&&!dim&&<group ref={steam}>{[0,1,2].map(i=><mesh key={i} geometry={puff} position={[-.72,1.15+i*.18,.32]} scale={.06}><meshBasicMaterial color="#d1e3e4" transparent opacity={.16*Math.max(0,(detail-.6)/.4)} depthWrite={false}/></mesh>)}</group>}
- {r.cpu.usage===null&&<mesh geometry={box} position={[-.66,.48,.92]} rotation={[0,0,-.6]} scale={[.5,.055,.035]}><meshBasicMaterial color="#f5d4a3" transparent opacity={opacity}/></mesh>}
- <Frame center={[-.66,.09,.38]} width={1.15} depth={1.12} allocated={r.cpu.allocated>0} reserved={r.cpu.reserved} opacity={opacity}/>
- {r.cpu.allocated>0&&<mesh geometry={box} position={[-1.15+.5*r.cpu.allocated/n.cpus,.11,.99]} scale={[r.cpu.allocated/n.cpus,.06,.09]}><meshBasicMaterial color="#a4f1ca" transparent opacity={opacity}/></mesh>}
- {r.cpu.capacity>64&&<Plus position={[-.66,.48,.94]} opacity={opacity}/>}
- {/* Mémoire à l'arrière : volume de capacité constant, remplissage mesuré séparé. */}
- {Array.from({length:r.memory.modules},(_,i)=>{const x=(i-(r.memory.modules-1)/2)*.48;const ratio=fill??0;return <group key={i} position={[x,0,-.68]}><mesh geometry={cylinder} position={[0,.7,0]} scale={[.205,1.16,.205]}><meshStandardMaterial color={fill===null?'#b5b6c6':'#b2d5de'} transparent opacity={opacity*.32} depthWrite={false} wireframe={fill===null}/></mesh>{fill!==null&&ratio>0&&<mesh geometry={cylinder} position={[0,.12+1.12*ratio/2,0]} scale={[.175,1.12*ratio,.175]}><meshStandardMaterial color="#6ca9bc" emissive="#152b39" transparent opacity={opacity*.95}/></mesh>}<mesh geometry={cylinder} position={[0,1.3,0]} scale={[.22,.08,.22]}><meshStandardMaterial color="#c8d9df" transparent opacity={opacity}/></mesh>{detail>0&&<mesh geometry={ring} position={[0,.16,0]} rotation={[-Math.PI/2,0,0]} scale={.21}><meshBasicMaterial color="#a8bac5" transparent opacity={detail*opacity}/></mesh>}{fill===null&&<mesh geometry={box} position={[0,.7,.21]} rotation={[0,0,-.65]} scale={[.08,.65,.035]}><meshBasicMaterial color="#e9c69b" transparent opacity={opacity}/></mesh>}</group>;})}
- <Frame center={[0,.1,-.68]} width={Math.max(.5,r.memory.modules*.48+.1)} depth={.62} allocated={r.memory.allocated>0} reserved={r.memory.reserved} opacity={opacity}/>
- {r.memory.capacity>512&&<Plus position={[0,1.45,-.68]} opacity={opacity}/>}
- {/* GPU à droite uniquement si présent. Aucune mesure disponible : signal neutre fixe. */}
- {r.gpu.capacity>0&&<group position={[.69,0,.38]}><mesh geometry={angular} position={[0,.22,0]} rotation={[0,Math.PI/4,0]} scale={[.62,.28,.62]}><meshStandardMaterial color="#697f9b" transparent opacity={opacity}/></mesh>{Array.from({length:r.gpu.modules},(_,i)=><mesh key={i} geometry={box} position={[(i%2-.5)*.42,.43,(Math.floor(i/2)-.5)*.42]} scale={[.32,.24,.32]} rotation={[0,Math.PI/8,0]}><meshStandardMaterial color="#acb6d1" transparent opacity={opacity}/></mesh>)}<mesh geometry={core} position={[0,.64,0]} scale={.18}><meshStandardMaterial color="#bcc4d5" emissive="#202737" emissiveIntensity={.3} transparent opacity={opacity}/></mesh>{detail>0&&[-1,1].map(i=><mesh key={i} geometry={box} position={[i*.48,.39,0]} scale={[.05,.04,.65]}><meshBasicMaterial color="#c8c7d1" transparent opacity={detail*opacity}/></mesh>)}{r.gpu.capacity>4&&<Plus position={[.42,.56,.52]} opacity={opacity}/>}<Frame center={[0,.09,0]} width={1.15} depth={1.15} allocated={r.gpu.allocated>0} reserved={r.gpu.reserved} opacity={opacity}/></group>}
+ <mesh geometry={computeHall}><meshStandardMaterial vertexColors color={highlight?'#8b999e':'white'} transparent={dim} opacity={opacity}/></mesh>
+ {selected&&<Line points={[[-1.38,.07,-1.28],[1.38,.07,-1.28],[1.38,.07,1.28],[-1.38,.07,1.28],[-1.38,.07,-1.28]]} color="white" lineWidth={2}/>}
+ {installedResources(n).map((resource,_,installed)=>{
+   const kind=resource.key,range=ranges.get(kind)!;
+   const {count,height}=visualCapacity(resource.value,range);
+   const active=kind===highlight || selected&&kind===selectedResource;
+   const alpha=opacity*(highlight&&!active?.28:1);
+   const coating=<meshStandardMaterial vertexColors transparent={alpha<1} opacity={alpha} emissive={active?'#274655':'black'}/>;
+   const cpu=kind==='cpu',memory=kind==='memory',gpu=kind==='gpu';
+   const reading=cpu?r.cpu:memory?r.memory:gpu?r.gpu:null;
+   const extra=installed.filter(v=>!['cpu','memory','gpu'].includes(v.key));
+   const x=cpu?-.83:gpu?.83:memory?0:((extra.indexOf(resource)+.5)/extra.length-.5)*.85;
+   const z=memory?-.77:cpu||gpu?.20:.03;
+   const width=memory?count*.49:cpu||gpu?.78:.80/extra.length;
+   const depth=memory?.53:cpu||gpu?1.38:.36;
+   const floor=cpu||gpu||memory?.1:.85;
+   return <group key={kind} name={JSON.stringify([s.cluster.id,id,kind])} userData={{nodeId:id,resource:kind}}
+     position={[x,floor,z]} onClick={e=>{e.stopPropagation();onResource(kind);}}>
+     <mesh geometry={box} position={[0,.025,0]} scale={[width,.05,depth]}><meshStandardMaterial color={active?'#7bd3c9':'#40555e'} transparent opacity={alpha}/></mesh>
+     {Array.from({length:count},(_,i)=>{
+       const lane=count>2?(i%2-.5)*.37:0;
+       const row=count>2?Math.floor(i/2):i;
+       if(cpu)return <group key={i} position={[lane,.19*height+.07,(count===1?0:.39-row*.65)]} scale={[count>2?.83:1,height,1]}>
+         <mesh geometry={turbine}>{coating}</mesh>
+         <group ref={g=>{rotors.current[i]=g;}} position={[0,0,.192]}><mesh geometry={impeller}>{coating}</mesh></group>
+       </group>;
+       if(memory)return <group key={i} position={[(i-(count-1)/2)*.49,.06,0]} scale={[1,height,1]}>
+         <mesh geometry={cylinder} position={[0,.55,0]} scale={[.21,1.08,.21]}><meshStandardMaterial color="#b79ae9" wireframe={fill===null} transparent opacity={.34*alpha} depthWrite={false}/></mesh>
+         {fill!==null&&fill>0&&<mesh geometry={cylinder} position={[0,.02+.52*fill,0]} scale={[.18,1.04*fill,.18]}><meshStandardMaterial color="#a775e8" transparent opacity={alpha}/></mesh>}
+         {[.045,1.09].map(y=><mesh key={y} geometry={cylinder} position={[0,y,0]} scale={[.23,.08,.23]}><meshStandardMaterial color="#ac9cc4" transparent opacity={alpha}/></mesh>)}
+       </group>;
+       if(gpu)return <mesh key={i} position={[lane,.055,count===1?0:.39-row*.65]} scale={[1,height,1]} geometry={cassette}>{coating}</mesh>;
+       return <mesh key={i} position={[width*((i+.5)/count-.5),.05+.16*height,0]} scale={[width*.82/count,.32*height,.26]} geometry={box}><meshStandardMaterial color="#9fbca3" transparent opacity={alpha}/></mesh>;
+     })}
+     {cpu&&r.cpu.allocated>0&&<mesh geometry={box} position={[-width/2+width*r.cpu.allocated/n.cpus/2,.09,depth/2]} scale={[width*r.cpu.allocated/n.cpus,.045,.045]}><meshBasicMaterial color="#a4f1ca" transparent opacity={alpha}/></mesh>}
+     {cpu&&r.cpu.usage===null&&<mesh geometry={box} position={[0,.18,.70]} rotation={[0,0,-.6]} scale={[.24,.04,.02]}><meshBasicMaterial color="#f1cd87" transparent opacity={alpha}/></mesh>}
+     {cpu&&motion>0&&detail>.6&&!dim&&<group ref={steam}>{[0,1,2].map(i=><mesh key={i} position={[.025*i,.85+i*.15,0]}><sphereGeometry args={[.046+i*.012,6,4]}/><meshBasicMaterial color="#c8d5dc" transparent opacity={alpha*.18} depthWrite={false}/></mesh>)}</group>}
+     {reading&&<Frame center={[0,.06,0]} width={width} depth={depth} allocated={reading.allocated>0} reserved={reading.reserved} opacity={alpha}/>}
+     {active&&<Line points={[[-width/2,.075,-depth/2],[width/2,.075,-depth/2],[width/2,.075,depth/2],[-width/2,.075,depth/2],[-width/2,.075,-depth/2]]} color="#e2fffa" lineWidth={2}/>}
+   </group>;
+ })}
  {n.status==='invalid'&&<Line points={[[0,1.5,.6],[-.35,.85,.6],[.35,.85,.6],[0,1.5,.6]]} color="#f4cf87" lineWidth={3}/>}{(n.status==='down'||n.responding===false)&&<Line points={[[-.45,1.2,.7],[.45,1.2,.7]]} color="#d4dce5" lineWidth={4}/>}
  {n.status==='maintenance'&&<><Line points={[[-1.1,.18,-1],[1.1,.18,1]]} color="#ffc3a8" lineWidth={3}/><Line points={[[-1.1,.18,1],[1.1,.18,-1]]} color="#ffc3a8" lineWidth={3}/></>}
  </group>;

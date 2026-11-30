@@ -37,3 +37,46 @@
 .job-follow-card{border-color:#fff1d0}.job-results button[aria-pressed=true]{border-color:#fff1d0;border-style:double}
 .waiting-count{display:flex;align-items:center;justify-content:space-between;gap:4px;width:124px;height:26px;box-sizing:border-box}.waiting-count>span{min-width:0;overflow:hidden;text-overflow:ellipsis}.waiting-count>b{flex:none;font-weight:500}
 .inspect-job-node{min-height:24px;padding:3px 6px;color:#dcecf3;background:#24434f;border:1px solid #78919d;border-radius:4px;cursor:pointer;font:inherit}
+
+/* Resource identity is fixed; state symbols and allocation frames remain separate. */
+.resource-key{display:inline-block;padding:3px 7px;margin:2px 4px 2px 0;border:1px solid currentColor;border-radius:4px}
+.cpu-key,.resource-summary span:nth-child(1){color:#89c9f0;border-color:#89c9f0}
+.memory-key,.resource-summary span:nth-child(2){color:#c6b7ef;border-color:#c6b7ef}
+.gpu-key,.resource-summary span:nth-child(3){color:#e9b67d;border-color:#e9b67d}
+.node-reading{background:#0c202ef5;box-shadow:0 3px 10px #0006}
+.node-reading strong{color:inherit}
+.node-reading.selected-reading{border:2px solid #fff;box-shadow:0 0 0 2px #142d3b,0 4px 14px #0008}
+.world-group{background:#102734fa;box-shadow:0 3px 10px #0005;border-top:2px solid #8daebe}
+.world-group[aria-pressed=true]{background:#24444f}
+.waiting-badge{background:#302719fa;border-style:dashed;color:#f3d29b}
+.waiting-badge[aria-pressed=true]{border-style:solid}
+.node-reading:focus-visible,.world-group:focus-visible,.waiting-badge:focus-visible{outline:2px solid white;outline-offset:3px}
+
+/* Personal overview and bounded local session replay. */
+.user-jobs,.session-replay{border:1px solid #416270;background:#102631;border-radius:8px;padding:14px;margin:14px 0;min-width:0}
+.user-jobs h3{margin:0 0 12px}.user-jobs label{display:block;font-size:12px;margin-bottom:6px}
+.user-job-counts,.waiting-reasons{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.user-job-counts span,.waiting-reasons span{padding:5px 7px;background:#203b46;border:1px solid #526975;border-radius:5px;font-size:11px}
+.user-job-counts span:nth-child(2),.waiting-reasons span{color:#f0ce8e}
+.user-job-list{max-height:290px;overflow:auto;margin-bottom:10px}.user-job-list button{display:block;width:100%;text-align:left;background:#193744;color:#e0edf2;border:1px solid #466571;border-radius:5px;padding:10px;margin-bottom:6px;cursor:pointer}.user-job-list button[aria-pressed=true]{border:2px solid #fff1d0}
+.waiting-explanation{border-left:3px solid #e6bb70;background:#302f28;padding:12px;margin:12px 0}.waiting-explanation p{margin:8px 0}.waiting-explanation small{display:block;margin-top:5px}
+.session-replay{margin:12px 18px}.replay-heading,.replay-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.replay-heading{justify-content:space-between;font-size:12px;margin-bottom:10px}.replay-controls label{font-size:11px}.replay-controls input{flex:1;min-width:100px;accent-color:#74dac3}.replay-controls button{padding:7px 10px;background:#244553;border:1px solid #75929f;color:#e1eef2;border-radius:5px;cursor:pointer}.replay-controls button:disabled{opacity:.45;cursor:default}.session-replay small{display:block;color:#acc3ce;font-size:11px;line-height:1.5;margin-top:8px}.session-replay details{margin-top:10px;font-size:12px}.session-replay summary{cursor:pointer}.session-replay ul{padding-left:20px;max-height:150px;overflow:auto;line-height:1.7}.session-replay button:focus-visible,.user-job-list button:focus-visible{outline:2px solid #94eddb;outline-offset:2px}
+@media(max-width:850px){.session-replay{margin:10px}.replay-controls label{width:100%}}
+
+.control-server{display:flex;flex-direction:column;gap:4px;min-width:180px;padding:9px 12px;background:#122c38ed;border:1px solid #668a9b;border-radius:7px;color:#deedf2;text-align:left;cursor:pointer;font-size:11px;box-shadow:0 3px 12px #06121a66}
+.control-server[aria-pressed=true]{border-color:#bfeee1}.control-server small{color:#a4becb;font-size:10px}.control-server strong{font-size:12px}.control-meters{display:grid;grid-template-columns:1fr 1fr;gap:10px;height:3px;background:#203e4b}.control-meters i{background:#80c6c4;height:3px}.control-meters i+i{background:#9daed2}
+
+.job-partition .world-group{outline:2px solid #fff1d0}
+.job-partition .world-group::before{content:"◎ ";color:#fff1d0}
+.replay-comparison{padding:.65rem;border-inline-start:2px solid #80c6c4}
+.discovery{font-size:12px;color:#b9ced9}
+.discovery summary,.session-replay summary{cursor:pointer}
+.discovery li,.session-replay li{margin-block:.35rem}
+.discovery button,.session-replay details button{color:#deedf2;background:#183443;border:1px solid #486b7d;border-radius:4px;padding:.3rem .55rem;cursor:pointer}
+.discovery button:focus-visible,.session-replay button:focus-visible,.world-group:focus-visible{outline:2px solid #fff1d0;outline-offset:2px}
+
+.partition-clock{display:grid;justify-items:center;gap:3px;white-space:nowrap;pointer-events:none}
+.clock-face{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#e7e6d8;color:#19313e;border:2px solid #668294;font-size:18px;line-height:1}
+.partition-clock small{background:#102733;color:#edf2f3;border-radius:3px;padding:1px 4px;font-variant-numeric:tabular-nums}
+.partition-clock.dim,.partition-cluster.user-dim{opacity:.48}
+.waiting-count.user-dim{opacity:.48}

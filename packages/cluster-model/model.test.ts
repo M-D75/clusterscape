@@ -165,3 +165,146 @@ test('Scénario vivant : déterminisme, occurrences stables, redémarrage et fen
  const invalid=structuredClone(a);invalid.clock.cycleStep=120;assert.throws(()=>validate(invalid));invalid.clock.cycleStep=0;invalid.clock.rate=0;assert.throws(()=>validate(invalid));
 });
 test('Scénario vivant : suivi continu conserve la fin après éviction de la fenêtre terminale',()=>{let tracked:ReturnType<typeof followJob>=null;const first=scenario('lively',0,'terminal-follow'),id=first.state.jobs[0].id;for(let step=0;step<360;step++)tracked=followJob(tracked,scenario('lively',step,'terminal-follow'),id,1);assert.equal(tracked!.mode,'missing');assert.ok(['finished','failed'].includes(tracked!.snapshot.state.jobs.find(j=>j.id===id)!.status));assert.equal(tracked!.submittedAt,first.state.jobs[0].submittedAt);});
+
+import {observedAdmissions,waitingSegments} from '../world/traffic';
+test('Routes : uniquement les admissions observées, aucune au chargement ou changement de flux',()=>{
+ const before=scenario('atlas',0),after=structuredClone(before);after.sequence++;
+ const queued=after.state.jobs.find(j=>j.status==='queued')!;queued.status='running';
+ assert.deepEqual(observedAdmissions(before,after).map(j=>j.id),[queued.id]);
+ assert.deepEqual(observedAdmissions(null,after),[]);
+ assert.deepEqual(observedAdmissions(after,after),[]);
+ const reset=structuredClone(after);reset.stream.epoch='new';assert.deepEqual(observedAdmissions(before,reset),[]);
+ const reused=structuredClone(after);reused.state.jobs.find(j=>j.id===queued.id)!.submittedAt='2026-01-01T00:00:00Z';assert.deepEqual(observedAdmissions(before,reused),[]);
+ assert.deepEqual(observedAdmissions(after,{...after,sequence:after.sequence+1}),[]);
+});
+test('Routes : attente bornée, monotone et zéro vide',()=>{
+ assert.equal(waitingSegments(0),0);assert.equal(waitingSegments(1),2);
+ for(let n=1;n<1000;n++){assert.ok(waitingSegments(n)<=12);assert.ok(waitingSegments(n)>=waitingSegments(n-1));}
+});
+
+import {appendFrame,sessionEvents} from './session';
+test('Relecture : fenêtre bornée, doublons ignorés, époque et cluster isolés',()=>{
+ let frames:Snapshot[]=[];
+ for(let i=0;i<250;i++)frames=appendFrame(frames,scenario('atlas',i,'recording'));
+ assert.equal(frames.length,240);assert.equal(frames[0].sequence,10);
+ assert.equal(appendFrame(frames,frames.at(-1)!),frames);
+ assert.equal(appendFrame(frames,scenario('atlas',2,'recording')),frames);
+ assert.equal(appendFrame(frames,scenario('atlas',0,'restart')).length,1);
+ assert.equal(appendFrame(frames,scenario('aurora',0,'recording')).length,1);
+});
+test('Journal : changements observés seulement, pas de démarrage inventé pour un ID réutilisé',()=>{
+ const a=scenario('atlas',0,'recording'), b=structuredClone(a);b.sequence++;
+ const j=b.state.jobs[0];j.status='finished';j.allocations=[];
+ assert.ok(sessionEvents(a,b).some(e=>e.includes(j.id)&&e.includes('terminé')));
+ j.submittedAt='2026-01-01T00:00:00.000Z';assert.equal(sessionEvents(a,b).length,0);
+ b.stream.epoch='restart';assert.equal(sessionEvents(a,b).length,0);
+ assert.equal(sessionEvents(a,a).length,0);
+});
+
+import {runningRoadWidth} from '../world/traffic';
+import {simulatedControl} from '../world/control';
+test('Contrôle simulé : relecture déterministe, sessions distinctes et ressources hors agrégats',()=>{
+ const s=scenario('lively',0),original=structuredClone(s),reading=simulatedControl(s);
+ assert.deepEqual(reading,simulatedControl(structuredClone(s)));
+ assert.ok(reading.ssh>reading.accounts);
+ assert.ok(reading.cpu>=0&&reading.cpu<=100&&reading.ram>=0&&reading.ram<=100);
+ assert.notDeepEqual(reading,simulatedControl(scenario('lively',5)));
+ assert.deepEqual(s,original);
+});
+test('Routes : largeur commune, monotone et bornée selon les jobs en cours',()=>{
+ assert.equal(runningRoadWidth(0),3);
+ for(let n=1;n<1000;n++){assert.ok(runningRoadWidth(n)>=runningRoadWidth(n-1));assert.ok(runningRoadWidth(n)<=18);}
+ assert.ok(runningRoadWidth(4)>runningRoadWidth(1));
+});
+
+import {partitionActivity} from './partition-activity';
+test('Les comptes en calcul sont distincts dans chaque partition, y compris sur les nœuds partagés', () => {
+  const snapshot = scenario('atlas', 0);
+  const job = snapshot.state.jobs[0];
+  snapshot.state.jobs = [
+    job, {...job, id: 'second'}, {...job, id: 'autre', partition: 'normal'},
+    {...job, id: 'file', user: 'en-attente', status: 'queued', allocations: []},
+    {...job, id: 'fini', user: 'inactif', status: 'finished', allocations: []}
+  ];
+  const rows = partitionActivity(snapshot);
+  const source = rows.find(row => row.id === job.partition)!;
+  assert.deepEqual([source.running, source.queued, ...source.users], [2, 1, job.user]);
+  assert.equal(rows.find(row => row.id === 'normal')?.users.size, 1);
+  assert.equal(new Set(rows.flatMap(row => [...row.users])).size, 1);
+  assert.equal(rows.find(row => row.id === 'gpu')?.users.size, 0);
+});
+
+import {droneFlights, dronesVisible} from '../world/drones';
+test('Les drones suivent tous les comptes en calcul et le périmètre choisi', () => {
+  const s = scenario('atlas', 0);
+  const job = s.state.jobs[0];
+  const positions = worldPlan(s).positions;
+  const accounts = Array.from({length:180}, (_,i)=>({...job, id:'job'+i, user:'compte'+i}));
+  s.state.jobs = [...accounts, {...accounts[0], id:'autre-job'},
+    {...accounts[0], id:'ailleurs', partition:'normal'}, {...accounts[1], user:'en-file', status:'queued', allocations:[]}];
+  assert.equal(droneFlights(s,positions,'all','').length,181);
+  assert.equal(droneFlights(s,positions,job.partition,'').length,180);
+  assert.equal(droneFlights(s,positions,'all','compte0').length,2);
+  assert.equal(droneFlights(s,positions,job.partition,'compte0').length,1);
+  assert.equal(droneFlights(s,positions,'all','en-file').length,0);
+  assert.deepEqual([0,1,2].map(level=>dronesVisible('auto',level)),[true,true,false]);
+  assert.equal(dronesVisible('always',2),true);
+  assert.equal(dronesVisible('off',0),false);
+});
+
+import {capacityRanges,installedResources,visualCapacity} from '../world/resources';
+test('Échelles par inventaire, grandes capacités et unités hétérogènes',()=>{
+  const s=scenario('atlas',0);
+  const n=s.state.nodes[0];
+  s.state.jobs=[];s.state.reservations=[];
+  s.state.nodes=[64,256,4096].map((cpus,i)=>({...n,id:'large'+i,cpus,memory:cpus*64,gpus:i*8,
+    kind:'architecture-fournie',extraResources:[{type:'FPGA',unit:'carte',capacity:i}]}));
+  const snapshot=validate(s);
+  const ranges=capacityRanges([snapshot]);
+  assert.equal(ranges.get('cpu')!.max,4096);
+  assert.equal(ranges.get('memory')!.max,262144);
+  for(const key of ['cpu','memory']){
+    const range=ranges.get(key)!;
+    const visuals=snapshot.state.nodes.map(node=>visualCapacity(key==='cpu'?node.cpus:node.memory,range));
+    assert.ok(visuals[2].count>visuals[0].count);
+    assert.ok(visuals[2].height>visuals[1].height && visuals[1].height>visuals[0].height);
+  }
+  assert.equal(installedResources(snapshot.state.nodes[0]).length,2);
+  assert.equal(ranges.get(JSON.stringify(['FPGA','carte']))?.max,2);
+  const other=scenario('aurora',0);
+  other.state.nodes[0].extraResources=[{type:'FPGA',unit:'bloc',capacity:40}];
+  const union=capacityRanges([snapshot,other]);
+  assert.equal(union.get(JSON.stringify(['FPGA','bloc']))?.min,40);
+  assert.equal(union.get(JSON.stringify(['FPGA','carte']))?.max,2);
+  assert.equal(visualCapacity(0,ranges.get('gpu')!).count,0);
+});
+
+import {beaconReading} from '../world/beacon';
+test('Les bornes distinguent limites finies, inconnues et illimitées',()=>{
+ const readings=[24,25,168,169,336,337,504,505].map(h=>beaconReading(h));
+ assert.deepEqual(readings.map(r=>r.bands),[1,2,2,3,3,4,4,5]);
+ assert.ok(readings[7].height>readings[0].height);
+ const sample=scenario('atlas',0);
+ sample.topology.partitions[0].limitHours=null;
+ sample.topology.partitions[0].limitUnlimited=false;
+ assert.equal(validate(sample).topology.partitions[0].limitHours,null);
+ assert.equal(beaconReading(null).label,'?');
+ assert.equal(beaconReading(null,true).label,'∞');
+});
+
+import {placeBeaconLabels,beaconLabelHeight} from '../world/overlays';
+test('Les noms évitent toutes les bornes, gardent leur côté et donnent priorité à la partition sélectionnée',()=>{
+  const tower=(id:string,x:number)=>({id,x,y:40,width:64,bounds:{x,y:45,w:18,h:48}});
+  const a=tower('a',90),b=tower('b',155);
+  const placed=placeBeaconLabels([a,b],[],280,110,'b',{});
+  for(const anchor of [a,b]){
+    const offset=placed[anchor.id];
+    assert.ok(offset);
+    const label={x:anchor.x+offset.x,y:anchor.y+offset.y,w:64,h:beaconLabelHeight};
+    for(const obstacle of [a.bounds,b.bounds])assert.equal(rectsOverlap(label,obstacle,3),false);
+  }
+  const sticky=placeBeaconLabels([a],[],280,110,'a',placed);
+  assert.equal(sticky.a.slot,placed.a.slot);
+  const crowded=placeBeaconLabels([tower('a',26),tower('b',26)],[],120,56,'b',{});
+  assert.ok(crowded.b);assert.equal(crowded.a,undefined);
+});

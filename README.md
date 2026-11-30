@@ -26,9 +26,9 @@ Voir [profil et hypothèses](docs/profil-fourni.md). Atlas et Aurore restent dis
 
 ## Lire le paysage
 
-Chaque nœud est un petit complexe régulier : **CPU à gauche**, **mémoire à l’arrière**, **GPU à droite uniquement s’il existe**. Les tours, silos et blocs angulaires restent reconnaissables sans couleur. Les formes sont simples et ne décrivent pas un site physique.
+Chaque nœud est un petit complexe régulier : **CPU à gauche**, **mémoire à l’arrière**, **GPU à droite uniquement s’il existe**. Les turbines, cuves et cassettes restent reconnaissables sans couleur. Les formes sont simples et ne décrivent pas un site physique.
 
-- Capacité : modules/paliers bornés ; `+` indique que le nombre de modules est plafonné. Les valeurs exactes représentées sont dans la fiche. Pas d’équivalence CPU=GPU=RAM ni de promesse cœurs=performance.
+- Le nombre et la hauteur des modules dépendent des capacités installées dans le cluster observé. **Affichage → Mettre en évidence** isole visuellement une famille. Cliquez sur un équipement pour inspecter sa capacité et ses mesures, ou sur la façade pour inspecter le bâtiment.
 - Allocation : contours verts et petite barre CPU. Réservation : contour bleu/ambre distinct. Job suivi courant : contour clair, halo et symbole ◎.
 - Mesure CPU connue : turbine et vapeur légère en vue proche. Mesure mémoire : remplissage du silo. GPU : mesure non fournie, signal neutre fixe.
 - Inconnu : hachure, réservoir filaire et texte `?`, jamais assimilé à zéro. Maintenance, invalide et down sont distincts. Les effets s’arrêtent si les données sont périmées ou si le mouvement réduit est préféré.
@@ -38,9 +38,11 @@ Chaque nœud est un petit complexe régulier : **CPU à gauche**, **mémoire à 
 
 ## Navigation et sélection
 
-Glisser : orbite ; molette : zoom ; boutons : cadrages sûrs. « Étudier normal » cadre la partition la plus peuplée/default. Vue globale rétablit le cluster entier. Filtre, compteurs, frise et panneaux partagent le même périmètre ; les nœuds partagés ne sont jamais dupliqués.
+Le sélecteur **Périmètre** cadre une partition. **Global** rétablit le cluster entier. Glissez pour pivoter et pointez un bâtiment avant de zoomer à la molette. Pour un gros plan, sélectionnez-le puis cliquez sur **Cadrer**. **Figer l’état** permet de lire les chiffres au même instant et de revenir au direct.
 
-Le bandeau distingue **Filtre**, **Sélection** et **Suivi job**. Un clic de partition active son filtre ; un second clic sur son étiquette le retire. « Afficher tous les nœuds », Échap hors saisie ou clic vide retirent filtre et sélection sans déplacer la caméra. Les nœuds retrouvent leur opacité ; « Vue globale » reste la commande de recadrage. Le second clic sur un nœud ferme seulement son inspection. Les gestes de caméra ne ferment pas le focus. Le suivi du job est indépendant et reste actif jusqu’à « Arrêter le suivi ».
+Dans les vues Global et Partition, chaque drone représente un compte distinct exécutant au moins un job dans la partition. Chaque drone survole un nœud utilisé par ce compte. Dans **Affichage**, choisissez le mode automatique (global et partition), la visibilité à tous les niveaux ou le masquage. Le compte observé et le périmètre filtrent les drones sans plafonner leur nombre. Le décor paysager peut aussi être masqué. L’onglet **Partitions** donne les effectifs exacts et permet d’ouvrir une file en cliquant sur son nombre de jobs en attente. En vue Nœuds, les agents détaillent les jobs. La largeur des routes indique le nombre de jobs en cours.
+
+L’onglet **Jobs** donne accès à la recherche et au suivi. Un clic sur un bâtiment ou une zone d’attente ouvre **Inspection**. Échap hors saisie ou un clic vide efface la sélection et le filtre en conservant le suivi du job.
 
 Au dézoom, chaque étiquette de partition montre le total et les compteurs d’états courants non nuls, avec symbole et couleur. Le panneau donne ces compteurs pour toutes les partitions, y compris les appartenances partagées. Les catégories sont exclusives ; le total global déduplique les nœuds et exclut accès/centre. « Alloué » désigne une allocation CPU complète, jamais une saturation mesurée. Les mesures inconnues ne rendent pas inconnu un état d’allocation connu. Les textes accessibles et le survol exposent aussi les zéros. Les badges sont séparés en pixels dans le canevas.
 
@@ -76,3 +78,23 @@ Capacités représentatives sur les groupes hétérogènes, source statique non 
 Les zones d’attente comptent séparément jobs et utilisateurs uniques ; clic pour ouvrir une recherche limitée à la partition et des listes complètes regroupées par utilisateur. Aucun ordre FIFO ou nœud cible n’est déduit. Au niveau Nœuds, des agents simples représentent les jobs en cours : deux par nœud au maximum, 18 instances au total (10 en format étroit), avec regroupements `+N jobs`. Les badges ordinaires sont discrets ; identifiant au survol ou au suivi, avec réservation de la fiche nœud et masquage des repères qui ne tiennent pas. « Tous les jobs » conserve une liste exhaustive. Un agent ouvre la fiche existante ; les autres jobs du même utilisateur peuvent être révélés séparément. La consommation reste portée par les bâtiments. [Identités, transitions, limites](docs/agents-attente.md).
 
 Les zones d’attente portent aussi des capsules : une par job jusqu’à huit, puis surplus regroupé en lot. L’échelle est absolue pour toutes les partitions et le compteur reste exact. [Badges et capsules](docs/lisibilite-capsules.md).
+
+## Routes d’admission
+
+Des voies symboliques relient le centre aux entrées des partitions. Les impulsions menthe représentent uniquement un passage observé de `queued` à `running` pour la même soumission ; le chargement initial et les changements de producteur ne créent pas de départ. Elles durent cinq secondes, avec un budget de 24 admissions visibles, sans prétention de débit réseau ni de temps de trajet. Les effets sont suspendus sur données périmées ; le mouvement réduit conserve les routes et bandes fixes.
+
+Les bandes ambrées utilisent une échelle absolue logarithmique commune : `ceil(2 × log2(jobs + 1))`, plafonnée à 12 segments. Elles montrent un volume d’attente, pas un ordre FIFO ni sa cause. Les badges donnent les nombres exacts. Au dézoom, les capsules sont masquées ; de près, elles réapparaissent avec les branches des admissions récentes. Le job suivi conserve ses branches vers tous ses nœuds alloués à chaque zoom ; aucun nœud cible n’est attribué à un job en attente. Pour une admission multi-nœuds, l’impulsion rejoint le premier nœud alloué ; les branches montrent l’ensemble.
+
+## Vue utilisateur, attente et relecture
+
+« Mes jobs » regroupe les jobs de l’utilisateur simulé choisi, sur le cluster entier. Les compteurs distinguent exécution, attente et états terminaux ; la sélection ouvre le suivi existant, sans changer implicitement la caméra. Ce filtre local n’est pas une authentification. Les motifs d’attente fournis sont regroupés dans le panneau de file et détaillés avec les demandes de ressources dans la fiche du job ; aucune prédiction de démarrage n’est calculée.
+
+La relecture conserve les 240 derniers snapshots reçus dans la mémoire de l’onglet. Le curseur affiche un état enregistré dans tous les panneaux et le paysage. Lire avance d’un snapshot par seconde, puis s’arrête au dernier état enregistré. L’enregistrement est suspendu pendant la relecture ; le flux direct reste connecté, et « Retour au direct » reprend l’enregistrement. Changer de profil réinitialise la session ; une nouvelle époque producteur réinitialise l’enregistrement au direct. Les effets d’admission sont suspendus en relecture. Le journal présente uniquement les changements de statut constatés entre snapshots d’une même occurrence, sur le cluster entier. Ni persistance après rechargement, ni durée d’exécution individuelle déduite de la soumission.
+
+### Serveur de contrôle et routes
+
+Le repère central est présenté comme un serveur de contrôle plus grand, hors des nœuds de calcul et des agrégats. Ses comptes connectés, sessions SSH et pourcentages CPU/RAM sont une télémétrie de présentation **entièrement simulée**, déterministe à partir de l’horloge du snapshot : une relecture reproduit les valeurs et un flux figé les conserve. Les sessions SSH peuvent être multiples par compte ; ces compteurs ne sont pas les utilisateurs déclarés ou les utilisateurs ayant des jobs actifs. Aucun nouveau relevé réel n’est inféré.
+
+La largeur des routes suit uniquement le nombre de jobs `running` de chaque partition, sur une échelle commune en unités du monde. Les chaussées courbes ont des bordures menthe et un marquage central discontinu. Les impulsions restent liées aux transitions observées d’attente vers l’exécution, et les segments ambre à la file d’attente. Le décor sans interaction reste au-delà de l’ensemble des groupes, y compris lorsque le périmètre est filtré.
+
+Les bornes de partition portent deux cadrans indiquant la limite par job. Un à cinq anneaux ambrés et des mâts de hauteur croissante distinguent les limites ≤ 24 h, ≤ 168 h, ≤ 336 h, ≤ 504 h et supérieures à 504 h. La couronne menthe indique une limite illimitée (∞). Une borne courte sans anneau indique une durée inconnue (?).

@@ -13,3 +13,24 @@ export function placeAgentBadges(candidates:BadgeCandidate[],reserved:ScreenRect
  }
  return result;
 }
+
+export type BeaconAnchor={id:string;x:number;y:number;bounds:ScreenRect;width:number};
+export type BeaconOffset={x:number;y:number;slot:number};
+export const beaconLabelHeight=24;
+export function placeBeaconLabels(anchors:BeaconAnchor[],reserved:ScreenRect[],width:number,height:number,selected:string,previous:Record<string,BeaconOffset>){
+ const occupied=[...reserved,...anchors.map(a=>a.bounds)];
+ const result:Record<string,BeaconOffset>={};
+ for(const a of [...anchors].sort((a,b)=>Number(b.id===selected)-Number(a.id===selected)||a.id.localeCompare(b.id))){
+   const dx=Math.ceil(a.width/2+a.bounds.w/2+9);
+   const options=[0,-32,32,-64,64,-96,96].flatMap(y=>[[dx,y],[-dx,y]]);
+   const prior=previous[a.id]?.slot;
+   const order=options.map((_,i)=>i);
+   if(prior!==undefined&&prior<options.length)order.unshift(...order.splice(prior,1));
+   for(const slot of order){
+     const [x,y]=options[slot],r={x:a.x+x,y:a.y+y,w:a.width,h:beaconLabelHeight};
+     if(r.x-r.w/2<4||r.x+r.w/2>width-4||r.y-r.h/2<4||r.y+r.h/2>height-4||occupied.some(o=>rectsOverlap(o,r,3)))continue;
+     result[a.id]={x,y,slot}; occupied.push(r); break;
+   }
+ }
+ return result;
+}

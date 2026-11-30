@@ -4,17 +4,15 @@ Un nœud reste une identité, un emplacement et une sélection. Il devient un pe
 
 ## Disposition et silhouettes
 
-CPU à gauche du repère local : socle industriel, tours étroites et turbine. Mémoire à l’arrière : silos cylindriques transparents. GPU à droite seulement si `gpus > 0` : socle carré bas angulaire, blocs et cœur fixe. La gauche/droite est relative au repère du complexe ; une orbite de caméra change naturellement son orientation à l’écran. Le centre logique reste une forme hexagonale séparée sans ressources.
+Les turbines CPU occupent l’aile gauche, les cuves RAM l’arrière et les cassettes GPU l’aile droite. Les équipements fournis avec une capacité nulle sont absents. Les types complémentaires apparaissent comme des modules sur le toit. La façade et les groupes de ressources sont sélectionnables indépendamment.
 
-La capacité ne déforme pas tout le bâtiment. Les modules sont bornés et comparables uniquement **dans la même ressource** :
+Le type du nœud vient du champ `kind`. La valeur `access` désigne le serveur d’accès. Pour les nœuds de calcul, les modules dépendent des capacités fournies. Un producteur peut compléter les champs CPU/RAM/GPU du contrat v3 avec, par exemple, `"extraResources": [{"type":"FPGA","unit":"carte","capacity":2}]`. Le couple type/unité identifie la famille. Sa capacité est affichée dans la fiche. Les champs d’allocation et d’utilisation natifs restent propres aux ressources pour lesquelles le protocole les fournit.
 
-| Ressource | Paliers |
-| --- | --- |
-| CPU | une tour par tranche de 16 CPU logiques, arrondie au-dessus ; quatre tours maximum, signe + au-delà de 64 |
-| Mémoire | un à quatre silos : ≤64, ≤128, ≤256, ≤512 Gio ; + au-delà de 512 |
-| GPU | un bloc par GPU configuré jusqu’à quatre blocs ; + au-delà, donc sept GPU ne deviennent pas sept gros bâtiments |
+## Échelle de capacité
 
-Les valeurs numériques de la fiche priment sur le nombre de modules. Ces paliers ne comparent ni performance CPU/GPU ni puissance électrique. Les capacités provisoires ou partielles sont explicitement signalées.
+Pour chaque famille et unité, le maximum provient de tous les nœuds de calcul du cluster chargé. La référence basse est la plus petite capacité positive observée, abaissée au besoin à 16 CPU, 64 Gio ou 1 GPU. Les autres familles prennent leur minimum positif comme référence.
+
+Le rapport entre capacité et référence est exprimé en doublements et normalisé par l’étendue, avec une étendue minimale de trois doublements. Le nombre de modules progresse de un à quatre et leur hauteur varie continûment. Une quantité identique d’une même ressource a la même représentation dans ce périmètre. Le zoom, l’activité et la sélection de partition conservent cette échelle. Charger un autre cluster recalcule l’échelle : les valeurs numériques permettent la comparaison entre vues indépendantes.
 
 ## Allocation versus mesure
 
@@ -28,6 +26,4 @@ La simulation ne fournit aucune mesure GPU : cœur et bandes restent **neutres f
 
 ## Zoom et performance
 
-Les positions et silhouettes restent stables. La taille projetée d’un complexe fait varier progressivement la transparence des anneaux, turbine et détails ; les formes restent présentes au dézoom. À très faible détail, deux tours au maximum restent pleinement visibles ; les tours supplémentaires et petits détails se fondent progressivement avec la taille projetée. Les valeurs exactes restent dans les résumés/fiche. Ce fondu est une simplification visuelle, sans transition de charge inventée.
-
-Géométries simples partagées, pas de textures lourdes, pas de lumières ponctuelles par nœud, pas d’ombres ou de post-traitement ajouté. Vapeur limitée à trois volumes par complexe et uniquement en détail proche. Le mouvement réduit du navigateur supprime turbine/vapeur ; les mesures restent lisibles statiquement. Les liens du centre logique demeurent schématiques, sans animation de trafic.
+Les capacités restent visibles au dézoom. Les géométries de façade, turbine et cassette sont partagées. Les effets CPU détaillés apparaissent en vue rapprochée et respectent le mouvement réduit.

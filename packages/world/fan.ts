@@ -10,9 +10,10 @@ function zone(id:string,name:string,ids:string[],m:GroupMemory):Zone{
  const [rx,rz]=radial(m.angle),tx=rz,tz=-rx;
  const last=Math.max(...ids.map(id=>m.slots.get(id)!),0),rows=Math.floor(last/m.cols)+1;
  const width=(m.cols-1)*fanLayout.pitch+2*fanLayout.sidePadding,depth=(rows-1)*fanLayout.pitch+fanLayout.frontPadding+fanLayout.rearPadding;
- const entry:Point=[rx*m.radius,0,rz*m.radius],x=entry[0]+rx*depth/2,z=entry[2]+rz*depth/2;
- const corners=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([u,v])=>[x+tx*u*width/2+rx*v*depth/2,0,z+tz*u*width/2+rz*v*depth/2] as Point);
- return{id,name,nodeIds:ids,x,z,width,depth,angle:m.angle,entry,corners,label:[entry[0],.08,entry[2]]};
+ const elevation=.65+2.35*Math.cos(m.angle)**2;
+ const entry:Point=[rx*m.radius,elevation,rz*m.radius],x=entry[0]+rx*depth/2,z=entry[2]+rz*depth/2;
+ const corners=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([u,v])=>[x+tx*u*width/2+rx*v*depth/2,elevation,z+tz*u*width/2+rz*v*depth/2] as Point);
+ return{id,name,nodeIds:ids,x,z,width,depth,angle:m.angle,entry,corners,label:[entry[0],elevation+.08,entry[2]]};
 }
 /** Separating axes for padded oriented rectangles; padding is the path between zones. */
 export function zonesOverlap(a:Zone,b:Zone,gap=fanLayout.zoneGap){
@@ -55,7 +56,7 @@ function compute(s:Snapshot,memory:Memory){
   zones.push(z);
  }
  zones.sort((a,b)=>a.angle-b.angle);
- const positions=zones.flatMap(z=>{const g=memory.groups.get(z.id)!,[rx,rz]=radial(g.angle),tx=rz,tz=-rx;return z.nodeIds.map(id=>{const slot=g.slots.get(id)!,u=((slot%g.cols)-(g.cols-1)/2)*fanLayout.pitch,v=fanLayout.frontPadding+Math.floor(slot/g.cols)*fanLayout.pitch;return{id,position:[z.entry[0]+tx*u+rx*v,0,z.entry[2]+tz*u+rz*v] as Point};});});
+ const positions=zones.flatMap(z=>{const g=memory.groups.get(z.id)!,[rx,rz]=radial(g.angle),tx=rz,tz=-rx;return z.nodeIds.map(id=>{const slot=g.slots.get(id)!,u=((slot%g.cols)-(g.cols-1)/2)*fanLayout.pitch,v=fanLayout.frontPadding+Math.floor(slot/g.cols)*fanLayout.pitch;return{id,position:[z.entry[0]+tx*u+rx*v,z.entry[1],z.entry[2]+tz*u+rz*v] as Point};});});
  const hub=s.topology.communication?{...s.topology.communication,position:[0,0,0] as Point}:null;
  return{positions,groups:zones,hub,signature:memory.signature};
 }

@@ -26,7 +26,7 @@ Le serveur d’accès éventuel est de type access et sans capacité calcul/part
 
 ## Partitions et référence fournie
 
-Partitions : `id`, `name`, `limitHours` (heures ou null), `limitUnlimited` optionnel, `isDefault` optionnel. Une durée null exige `limitUnlimited: true`. Les IDs ne contiennent pas l’astérisque de présentation du scheduler.
+Partitions : `id`, `name`, `limitHours` (heures ou null), `limitUnlimited` optionnel, `isDefault` optionnel. Une durée null avec `limitUnlimited: true` signifie illimité. Avec le drapeau absent ou faux, elle est inconnue. Les IDs ne contiennent pas l’astérisque de présentation du scheduler.
 
 `reference` optionnelle conserve le résumé fourni : `memberships`, `cpus`, `cpuMinimum`, `memoryMiB`, `memoryMinimum`, `gpus`. Ces champs ne sont pas additionnés pour produire une capacité globale réelle. Le suffixe + source est représenté par le drapeau minimum. La conversion Mio→Gio divise par 1024. `topology.referenceNotice` explique la provenance statique et la séparation de l’activité simulée.
 
