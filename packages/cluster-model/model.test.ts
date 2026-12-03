@@ -1,3 +1,4 @@
+import {agentFoot,approachPath,frontage} from '../world/forecourt';
 import type{Snapshot}from'../contracts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -139,8 +140,8 @@ test('Repères agents : scène dense masque proprement et conserve une cible de 
 });
 test('Badges de partition respectent la réservation de la fiche nœud',()=>{const reserved=[{x:284,y:190,w:194,h:138}],c=[{id:'normal',x:284,y:190},{id:'short',x:300,y:200}];const result=placeGroupLabels(c,568,380,128,68,reserved);for(const p of c)if(result[p.id])assert.equal(rectsOverlap({x:p.x+result[p.id].x,y:p.y+result[p.id].y,w:128,h:68},reserved[0]),false);});
 test('Capsules : échelle absolue, zéro, empilement borné et lot exact au-delà du plafond',()=>{
- for(const n of [0,1,4,5,8,9,50,500,100000]){const p=capsuleLayout(n);assert.equal(p.total,n);assert.equal(p.singles+p.bundled,n);assert.equal(p.positions.length,Math.min(n,8));assert.ok(p.positions.every(([x,y,z])=>Math.abs(x)<=.25&&y<=.38&&Math.abs(z)<=.25));}
- assert.deepEqual(capsuleLayout(0).positions,[]);assert.ok(capsuleLayout(5).positions.some(p=>p[1]>.2));assert.equal(capsuleLayout(500).bundled,492);assert.deepEqual(capsuleLayout(5),capsuleLayout(5));assert.deepEqual(capsuleLayout(50).positions,capsuleLayout(500).positions);
+ for(const n of [0,1,4,5,8,9,50,500,100000]){const p=capsuleLayout(n);assert.equal(p.total,n);assert.equal(p.singles+p.bundled,n);assert.equal(p.positions.length,Math.min(n,8));assert.ok(p.positions.every(([x,y,z])=>Math.abs(x)<.57&&y===.185&&Math.abs(z)<.58));}
+ assert.deepEqual(capsuleLayout(0).positions,[]);assert.equal(new Set(capsuleLayout(8).positions.map(p=>p.join(","))).size,8);assert.equal(capsuleLayout(500).bundled,492);assert.deepEqual(capsuleLayout(5),capsuleLayout(5));assert.deepEqual(capsuleLayout(50).positions,capsuleLayout(500).positions);
 });
 
 test('Scénario vivant : trois cycles valides, topologie inchangée et mesures liées aux allocations',()=>{
@@ -307,4 +308,19 @@ test('Les noms évitent toutes les bornes, gardent leur côté et donnent priori
   assert.equal(sticky.a.slot,placed.a.slot);
   const crowded=placeBeaconLabels([tower('a',26),tower('b',26)],[],120,56,'b',{});
   assert.ok(crowded.b);assert.equal(crowded.a,undefined);
+});
+
+test('La voie relie le parvis au trottoir du nœud dans le repère de la terrasse',()=>{
+ for(const yaw of [0,Math.PI/2,-1.7]){
+   const front={position:[8,2,-7] as [number,number,number],yaw};
+   const start=frontage(front,-3,-9,-.4);
+   const path=approachPath(start,front);
+   assert.equal(path[0][0],start[0]);
+   assert.equal(path[0][2],start[2]);
+   const end=path[path.length-1];
+   assert.ok(Math.abs(end[1]-2.065)<1e-8);
+   assert.ok(Math.hypot(end[0]-8,end[2]+7)>1.5);
+   assert.ok(path.flat().every(Number.isFinite));
+   assert.notDeepEqual(agentFoot(front,0,0),agentFoot(front,0,1));
+ }
 });

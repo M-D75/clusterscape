@@ -35,15 +35,21 @@ function dialTexture(label:string,tint:string){
   const texture=new CanvasTexture(c);texture.colorSpace=SRGBColorSpace;
   return texture;
 }
-export function ClockTower({partition,position,dim,overview,offset,width,selected,onSelect,info}:{offset?:BeaconOffset;width:number;selected:boolean;onSelect:()=>void;info:string;partition:Snapshot['topology']['partitions'][number];position:[number,number,number];dim:boolean;overview:boolean}) {
+export function ClockTower({showDays,partition,position,dim,overview,offset,width,selected,onSelect,info}:{showDays:boolean;offset?:BeaconOffset;width:number;selected:boolean;onSelect:()=>void;info:string;partition:Snapshot['topology']['partitions'][number];position:[number,number,number];dim:boolean;overview:boolean}) {
   const r=beaconReading(partition.limitHours,partition.limitUnlimited);
   const body=useMemo(()=>beaconBody(r.height),[r.height]);
-  const texture=useMemo(()=>dialTexture(r.label,r.tint),[r.label,r.tint]);
-  useEffect(()=>()=>body.dispose(),[body]);useEffect(()=>()=>texture.dispose(),[texture]);
+  const textures=useMemo(()=>{
+    const hours=dialTexture(r.label,r.tint);
+    const days=r.daysLabel===r.label?hours:dialTexture(r.daysLabel,r.tint);
+    return {hours,days};
+  },[r.label,r.daysLabel,r.tint]);
+  useEffect(()=>()=>body.dispose(),[body]);
+  useEffect(()=>()=>{textures.hours.dispose();if(textures.days!==textures.hours)textures.days.dispose();},[textures]);
+  const description=r.daysLabel===r.label?r.description:r.description+' ('+r.daysLabel+')';
   return <group position={position} rotation={[0,.42,0]}>
     <mesh geometry={body}><meshStandardMaterial vertexColors color={dim?'#74818a':'white'} roughness={.73}/></mesh>
     {[-1,1].map(side=><mesh key={side} position={[0,r.height+.24,side*.206]} rotation={[0,side===1?0:Math.PI,0]}>
-      <circleGeometry args={[.49,40]}/><meshBasicMaterial map={texture} color={dim?'#82878c':'white'}/>
+      <circleGeometry args={[.49,40]}/><meshBasicMaterial map={showDays?textures.days:textures.hours} color={dim?'#82878c':'white'}/>
     </mesh>)}
     {Array.from({length:r.bands},(_,i)=><mesh key={i} position={[0,.42+i*.28,0]}>
       <cylinderGeometry args={[.263,.263,.083,8]}/><meshBasicMaterial color={dim?'#786e62':r.tint}/>
@@ -53,10 +59,10 @@ export function ClockTower({partition,position,dim,overview,offset,width,selecte
       <div className="beacon-anchor" style={{opacity:dim?.55:1}}>
         {Math.abs(offset.y)>20&&<svg aria-hidden="true"><line x1={0} y1={0} x2={offset.x-Math.sign(offset.x)*width/2} y2={offset.y}/></svg>}
         <button className="beacon-label" style={{width,left:offset.x-width/2,top:offset.y-12}} aria-pressed={selected}
-          aria-label={partition.name+' · durée maximale par job · '+r.description+' · '+info}
-          title={partition.name+' · '+r.description+' · '+info}
+          aria-label={partition.name+' · durée maximale par job · '+description+' · '+info}
+          title={partition.name+' · '+description+' · '+info}
           onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();onSelect();}}>
-          <span>{partition.name}</span>{overview&&<b> · {r.label}</b>}
+          <span>{partition.name}</span>{overview&&<b> · {showDays?r.daysLabel:r.label}</b>}
         </button>
       </div>
     </Html>}

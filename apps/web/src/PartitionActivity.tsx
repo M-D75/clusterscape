@@ -27,5 +27,6 @@ export function PartitionActivity({rows, selected, onSelect, onWaiting}: {
       </tr>)}</tbody>
     </table>
     <small>¹ Comptes distincts avec au moins un job en cours. Un compte peut travailler dans plusieurs partitions.</small>
+    <small>Sur les terrasses, les néons circulent plus vite quand le nombre de jobs en cours augmente. Une terrasse partagée cumule les partitions affichées.</small>
   </section>;
 }

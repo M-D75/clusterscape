@@ -20,13 +20,14 @@ export function visibleAgents(s:Snapshot,partition:string,limit=18,perNode=2,foc
 }
 /** Last accepted observation only: no event history and no replay after a sequence gap. */
 export class AgentTransitions{
+ constructor(private readonly duration=.7){}
  private previous:Snapshot|null=null;private progress=new Map<string,number>();
  observe(s:Snapshot){if(this.previous?.cluster.id===s.cluster.id&&this.previous.stream.epoch===s.stream.epoch&&this.previous.sequence===s.sequence)return;
   const consecutive=this.previous?.cluster.id===s.cluster.id&&this.previous.stream.epoch===s.stream.epoch&&s.sequence===this.previous.sequence+1,next=new Map<string,number>();
   for(const j of s.state.jobs.filter(j=>j.status==='running')){const key=occurrence(s,j),before=consecutive?this.previous?.state.jobs.find(old=>occurrence(this.previous!,old)===key):undefined;next.set(key,before?.status==='queued'?0:this.progress.get(key)??1);}
   this.progress=next;this.previous=s;
  }
- advance(seconds:number,stale:boolean,reduced:boolean){for(const [key,value]of this.progress)if(reduced)this.progress.set(key,1);else if(!stale)this.progress.set(key,Math.min(1,value+Math.max(0,seconds)/.7));}
+ advance(seconds:number,stale:boolean,reduced:boolean){for(const [key,value]of this.progress)if(reduced)this.progress.set(key,1);else if(!stale)this.progress.set(key,Math.min(1,value+Math.max(0,seconds)/this.duration));}
  value(key:string){return this.progress.get(key)??1;}
  activeKeys(){return [...this.progress.keys()];}
 }
