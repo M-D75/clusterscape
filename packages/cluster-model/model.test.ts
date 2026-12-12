@@ -1,3 +1,4 @@
+import {jobJourney,mapWaitingGroups} from '../world/job-journey';
 import {agentFoot,approachPath,frontage} from '../world/forecourt';
 import type{Snapshot}from'../contracts';
 import { test } from 'node:test';
@@ -196,7 +197,7 @@ test('Relecture : fenêtre bornée, doublons ignorés, époque et cluster isolé
 test('Journal : changements observés seulement, pas de démarrage inventé pour un ID réutilisé',()=>{
  const a=scenario('atlas',0,'recording'), b=structuredClone(a);b.sequence++;
  const j=b.state.jobs[0];j.status='finished';j.allocations=[];
- assert.ok(sessionEvents(a,b).some(e=>e.includes(j.id)&&e.includes('terminé')));
+ assert.ok(sessionEvents(a,b).some(e=>e.kind==='job'&&e.after.id===j.id&&e.after.status==='finished'));
  j.submittedAt='2026-01-01T00:00:00.000Z';assert.equal(sessionEvents(a,b).length,0);
  b.stream.epoch='restart';assert.equal(sessionEvents(a,b).length,0);
  assert.equal(sessionEvents(a,a).length,0);
@@ -323,4 +324,60 @@ test('La voie relie le parvis au trottoir du nœud dans le repère de la terrass
    assert.ok(path.flat().every(Number.isFinite));
    assert.notDeepEqual(agentFoot(front,0,0),agentFoot(front,0,1));
  }
+});
+
+test('Carte : t10 pointe uniquement vers le parvis avant son allocation réelle',()=>{
+ const before=scenario('slurm30',19),after=scenario('slurm30',20);
+ const waiting=jobJourney(before,'t10');
+ assert.equal(waiting?.status,'queued');
+ assert.equal(waiting?.partition,'short');
+ assert.equal(waiting.reason,'Nœud cible en maintenance');
+ assert.deepEqual(waiting.nodeIds,[]);
+ const running=jobJourney(after,'t10');
+ assert.equal(running?.status,'running');
+ assert.equal(running?.reason,null);
+ assert.deepEqual(running?.nodeIds,['node3']);
+ assert.equal(jobJourney(scenario('slurm30',29),'t10'),null);
+ assert.equal(jobJourney(after,'non-observé'),null);
+});
+test('Carte : résumé de file sans partition vide ni double comptage',()=>{
+ const s=scenario('slurm30',19),groups=mapWaitingGroups(s,'all');
+ assert.ok(groups.every(g=>g.count>0));
+ assert.equal(groups.reduce((sum,g)=>sum+g.count,0),s.state.jobs.filter(j=>j.status==='queued').length);
+ assert.ok(mapWaitingGroups(s,'short').every(g=>g.id==='short'));
+ assert.deepEqual(mapWaitingGroups(null,'all'),[]);
+});
+
+import {queueTrends,splitQueueSamples} from './queue-trend';
+test('Tendance sur dix minutes : même taille actuelle, directions opposées, sans inventer un relevé',()=>{
+ const frame=(seq:number,minute:number,short:number,normal:number)=>{
+   const s=scenario('atlas',seq,'queue-test');
+   s.clock.now=new Date(Date.UTC(2026,0,1,0,minute)).toISOString();
+   const job=s.state.jobs.find(j=>j.status==='queued')!;
+   s.state.jobs=[...Array.from({length:short},(_,i)=>({...job,id:'short'+i,partition:'short'})),
+     ...Array.from({length:normal},(_,i)=>({...job,id:'normal'+i,partition:'normal'}))];
+   return s;
+ };
+ const previous=frame(0,0,99,99);
+ const start=frame(1,1,4,36);
+ const middle=frame(2,4,10,27);
+ const current=frame(4,11,18,18);
+ const future=frame(5,12,77,77);
+ const unrelated=frame(3,8,90,90);unrelated.stream.epoch='different';
+ const data=queueTrends([previous,start,middle,unrelated,current,future],current,'all');
+ const short=data.rows.find(r=>r.id==='short')!;
+ const normal=data.rows.find(r=>r.id==='normal')!;
+ const total=data.rows.find(r=>r.id==='all')!;
+ assert.deepEqual(short.samples.map(p=>p.count),[4,10,18]);
+ assert.deepEqual(normal.samples.map(p=>p.count),[36,27,18]);
+ assert.deepEqual(total.samples.map(p=>p.count),[40,37,36]);
+ assert.deepEqual(splitQueueSamples(short.samples).map(points=>points.map(p=>p.sequence)),[[1,2],[4]]);
+ assert.deepEqual(queueTrends([start],current,'short').rows.map(r=>r.id),['short']);
+});
+test('Une partition absente d’un relevé est inconnue, pas vide',()=>{
+ const s=scenario('atlas',3,'queue-test');const before=scenario('atlas',2,'queue-test');
+ before.topology.partitions=before.topology.partitions.filter(p=>p.id!=='short');
+ const row=queueTrends([before],s,'short').rows[0];
+ assert.equal(row.samples[0].count,null);
+ assert.equal(splitQueueSamples(row.samples)[0][0].sequence,s.sequence);
 });

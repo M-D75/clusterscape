@@ -1,6 +1,6 @@
 # ClusterScape
 
-Observatoire HPC local en paysage 3D. **Simulation uniquement** : aucune connexion à Slurm, aucun lancement/arrêt de job, aucune analyse de script. Interface et documentation en français.
+Observatoire HPC local en paysage 3D. **Le paysage est une simulation.** Une vue séparée peut afficher les états Slurm en lecture seule. Aucun lancement/arrêt de job, aucune analyse de script. Interface et documentation en français.
 
 ## Démarrer
 
@@ -13,6 +13,10 @@ npm run dev
 ```
 
 Ouvrir http://127.0.0.1:5173. Le simulateur séparé écoute ws://127.0.0.1:8787 ; arrêter avec Ctrl+C. Les services peuvent aussi être lancés séparément avec `npm run simulator` et `npm run web`.
+
+**Découvrir un job en deux étapes.** Cliquez sur **Démo t10 · avant / après** près du titre. Dans la fiche, repérez le motif et l’allocation, puis choisissez **Après** pour retrouver le nœud. **Avant** revient au premier état. Au clavier, utilisez Tab, Entrée ou Espace. **Quitter la démo** retrouve le profil et le suivi précédents, au direct ou à la position de relecture laissée en pause. L’exemple fonctionne aussi avec `npm run web` seul.
+
+**Essayer le pilote Slurm sans cluster :** lancer `npm run slurm:fixture` dans un autre terminal et cliquer **Pilote Slurm**. Les exemples sont identifiés comme tels. La vue affiche les jobs, les nœuds, les motifs disponibles et l’âge du relevé. [Périmètre du pilote et conditions d’un essai réel](docs/slurm-pilot.md).
 
 ## Profil affiché par défaut
 
@@ -48,9 +52,13 @@ Au dézoom, chaque étiquette de partition montre le total et les compteurs d’
 
 ## Rechercher et suivre un job
 
-« Chercher un job » accepte ID ou utilisateur, sur le cluster entier. La fiche distingue demande totale/par nœud, allocation actuelle, attente, réservation, état, utilisateur et partition. Elle reste visible hors filtre. Le bouton « Voir sa partition » cadre explicitement ; une recherche ne rapproche pas automatiquement la caméra.
+« Chercher un job » accepte un identifiant, un utilisateur ou un nom de job (avec ou sans accents), sur le cluster entier. L’identifiant exact apparaît en premier. La sélection ouvre directement la fiche sans effacer la recherche. La fiche distingue demande totale/par nœud, allocation actuelle, attente, réservation, état, utilisateur et partition. Elle reste visible hors filtre. Le bouton « Voir sa partition » cadre explicitement ; une recherche ne rapproche pas automatiquement la caméra.
+
+Pour un **job simulé en attente**, le motif rapporté et le calcul de capacité sont distincts. La fiche compare les nœuds capables de réunir CPU, mémoire et GPU à vide avec ceux qui ont encore assez de place à l’instant affiché. Les nœuds hors service sont écartés du second décompte. Sur un nœud partagé, les allocations de toutes les partitions et les réservations actives des autres jobs sont déduites une seule fois. La mesure d’usage n’est pas une allocation. Ces chiffres n’indiquent ni destination ni heure de départ et ne sont pas extrapolés au pilote Slurm. **Voir la file** ouvre les autres attentes de la partition sans arrêter le suivi.
 
 Scénario simple du profil fourni : `t3` est multi-nœuds sur node4/node8 ; `t9` attend puis utilise un créneau sur node0 à 16–24 s du cycle ; `t10` attend une maintenance de node3 puis démarre à 40 s et finit à 56 s ; `t8` utilise les ressources GPU de node26 ; `t18` illustre un échec. Ce ne sont pas les jobs du relevé réel.
+
+En vue globale, **Attente** regroupe les files non vides et donne accès à chacune. Lorsqu’un job est suivi, le parvis ressort et le bandeau indique le motif observé, ou les nœuds effectivement alloués. **Cadrer le parcours** adapte la vue ; le trait est une représentation schématique, pas une mesure du trafic réseau. Dans **Historique et réservations → Événements observés**, choisissez **Démarrages à comparer** pour retrouver le même contrôle avant/après dans la fiche d’un job enregistré.
 
 Une réservation n’est pas une allocation ni une garantie de démarrage. Un pending sans nœud ne reçoit aucun bâtiment fictif. Aucune allocation passée n’est inventée après fin/échec ; consommation propre au job non fournie. Le suivi se fige si l’identifiant est réutilisé avec une autre soumission ou si le producteur redémarre. « Arrêter le suivi » ferme la fiche et ses repères.
 
@@ -59,13 +67,16 @@ Une réservation n’est pas une allocation ni une garantie de démarrage. Un pe
 ```sh
 npm run typecheck
 npm test
+npm run test:slurm
 npm run build
+# Avec le site ouvert sur 127.0.0.1:5173 et un navigateur Chromium installé
+npm run test:jobs:browser
 npm run examples
 # Contrôle réseau optionnel avec simulateur démarré (~80 s) :
 npm run test:stream
 ```
 
-Le build est dans `apps/web/dist` ; il nécessite toujours le simulateur WebSocket. Le contrôle réseau shell peut être bloqué par le bac à sable (`EPERM`) même quand le navigateur accède au flux.
+Le build est dans `apps/web/dist`. Le direct du paysage nécessite le simulateur WebSocket ; la vue Slurm utilise un flux local distinct. Le contrôle réseau shell peut être bloqué par le bac à sable (`EPERM`) même quand le navigateur accède au flux.
 
 ## Limites
 
@@ -89,7 +100,9 @@ Les capsules ambrées se regroupent sous un abri visible à chaque zoom, avec un
 
 « Mes jobs » regroupe les jobs de l’utilisateur simulé choisi, sur le cluster entier. Les compteurs distinguent exécution, attente et états terminaux ; la sélection ouvre le suivi existant, sans changer implicitement la caméra. Ce filtre local n’est pas une authentification. Les motifs d’attente fournis sont regroupés dans le panneau de file et détaillés avec les demandes de ressources dans la fiche du job ; aucune prédiction de démarrage n’est calculée.
 
-La relecture conserve les 240 derniers snapshots reçus dans la mémoire de l’onglet. Le curseur affiche un état enregistré dans tous les panneaux et le paysage. Lire avance d’un snapshot par seconde, puis s’arrête au dernier état enregistré. L’enregistrement est suspendu pendant la relecture ; le flux direct reste connecté, et « Retour au direct » reprend l’enregistrement. Changer de profil réinitialise la session ; une nouvelle époque producteur réinitialise l’enregistrement au direct. Les effets d’admission sont suspendus en relecture. Le journal présente uniquement les changements de statut constatés entre snapshots d’une même occurrence, sur le cluster entier. Ni persistance après rechargement, ni durée d’exécution individuelle déduite de la soumission.
+La relecture conserve les 240 derniers snapshots reçus dans la mémoire de l’onglet. Le curseur affiche un état enregistré dans tous les panneaux et le paysage. Lire avance d’un snapshot par seconde, puis s’arrête au dernier état enregistré. L’enregistrement est suspendu pendant la relecture ; le flux direct reste connecté, et « Retour au direct » reprend l’enregistrement. Changer de profil réinitialise la session ; une nouvelle époque producteur réinitialise l’enregistrement au direct. Les effets d’admission sont suspendus en relecture. Le journal s’arrête au curseur. Il signale les interruptions et sépare les changements d’état des nœuds, de statut et de motif des jobs. Ni persistance après rechargement, ni durée d’exécution individuelle déduite de la soumission.
+
+**Historique de…** dans la fiche limite le journal à la soumission suivie. Le sélecteur permet de retrouver la partition de la carte ou le cluster entier. Une ligne de job ouvre la comparaison. Une ligne de nœud donne accès à son inspection et aux jobs alloués de part et d’autre du changement. [Parcours, limites et contrôles au clavier](docs/parcours-job.md).
 
 ### Serveur de contrôle et routes
 
@@ -98,3 +111,5 @@ Le repère central est présenté comme un serveur de contrôle plus grand, hors
 La largeur des routes suit uniquement le nombre de jobs `running` de chaque partition, sur une échelle commune en unités du monde. Les chaussées courbes ont des bordures menthe et un marquage central discontinu. Les impulsions restent liées aux transitions observées d’attente vers l’exécution, et les capsules ambre à la file d’attente. Le décor sans interaction reste au-delà de l’ensemble des groupes, y compris lorsque le périmètre est filtré.
 
 Les bornes de partition portent deux cadrans indiquant la limite par job. Un à cinq anneaux ambrés et des mâts de hauteur croissante distinguent les limites ≤ 24 h, ≤ 168 h, ≤ 336 h, ≤ 504 h et supérieures à 504 h. La couronne menthe indique une limite illimitée (∞). Une borne courte sans anneau indique une durée inconnue (?).
+
+Dans **Partitions → Tendance de la file**, comparez les files sur les dix dernières minutes simulées. Les courbes s’arrêtent au relevé affiché (y compris en relecture) et laissent les interruptions visibles. Une baisse ne signifie pas nécessairement un démarrage.

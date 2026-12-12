@@ -1,3 +1,4 @@
+import type {jobJourney} from '../../../packages/world/job-journey';
 import {roadPath,AdmissionRoad} from './AdmissionRoad';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -9,7 +10,7 @@ import type {Snapshot} from '../../../packages/contracts';
 import {observedAdmissions,runningRoadWidth} from '../../../packages/world/traffic';
 type Point=[number,number,number];
 type Zone={id:string;position:Point};
-type Pulse={id:string;partition:string;nodes:string[]};
+type Pulse={id:string;jobId:string;partition:string;nodes:string[]};
 function Admission({points,paused,onDone}:{points:Point[];paused:boolean;onDone:()=>void}){
  const mesh=useRef<Group>(null),age=useRef(0);
  const distances=useMemo(()=>{
@@ -50,12 +51,12 @@ function DistrictLanes({routes,fronts}:{routes:Map<string,Point[]>;fronts:Map<st
  useEffect(()=>()=>geometry?.dispose(),[geometry]);
  return geometry&&<mesh geometry={geometry} raycast={()=>{}}><meshStandardMaterial vertexColors roughness={.9}/></mesh>;
 }
-export function TrafficRoads({s,zones,origin,fronts,focused,paused,dimPartition}:{dimPartition:(id:string)=>boolean;s:Snapshot;zones:Zone[];origin:Point;fronts:Map<string,NodeFront>;focused:string|null;paused:boolean}){
+export function TrafficRoads({s,zones,origin,fronts,focused,paused,dimPartition,journey}:{journey:ReturnType<typeof jobJourney>;dimPartition:(id:string)=>boolean;s:Snapshot;zones:Zone[];origin:Point;fronts:Map<string,NodeFront>;focused:string|null;paused:boolean}){
  const previous=useRef<Snapshot|null>(null);const [pulses,setPulses]=useState<Pulse[]>([]);
  useEffect(()=>{const old=previous.current;previous.current=s;
  if(!old||old.cluster.id!==s.cluster.id||old.stream.epoch!==s.stream.epoch||s.sequence<=old.sequence){setPulses([]);return;}
  if(paused){setPulses([]);return;}
- const admissions=observedAdmissions(old,s).map(j=>({id:`${s.sequence}:${j.id}`,partition:j.partition,nodes:j.allocations.map(a=>a.nodeId)}));
+ const admissions=observedAdmissions(old,s).map(j=>({id:`${s.sequence}:${j.id}`,jobId:j.id,partition:j.partition,nodes:j.allocations.map(a=>a.nodeId)}));
  if(admissions.length)setPulses(p=>[...p,...admissions].slice(-24));
  },[s,paused]);
  const geometryKey=JSON.stringify([origin,zones.map(z=>[z.id,z.position])]);
@@ -78,17 +79,20 @@ export function TrafficRoads({s,zones,origin,fronts,focused,paused,dimPartition}
  const dim=dimPartition(zone.id),width=.65+(runningRoadWidth(running)-3)*.10;
  const active=pulses.filter(p=>p.partition===zone.id);
  const followed=s.state.jobs.find(j=>j.id===focused&&j.partition===zone.id&&j.status==='running');
- const branches=new Set([...active.flatMap(p=>p.nodes),...(followed?.allocations.map(a=>a.nodeId)??[])]);
+ const branches=new Set(journey?(followed?.allocations.map(a=>a.nodeId)??[]):active.flatMap(p=>p.nodes));
  const routes=lanes.get(zone.id)!;
  return <group key={zone.id}>
  <DistrictLanes routes={routes} fronts={fronts}/>
  <AdmissionRoad path={paths[index]} width={width} dim={dim}/>
+ {journey?.partition===zone.id&&<mesh position={[zone.position[0],zone.position[1]+.065,zone.position[2]]} rotation={[-Math.PI/2,0,0]} raycast={()=>{}}>
+   <ringGeometry args={[2.35,2.52,40]}/><meshBasicMaterial color="#ffd182"/>
+ </mesh>}
  {Array.from(branches).map(id=>{
    const path=routes.get(id);
    return path&&<group key={id}><Line points={path.map(([x,y,z])=>[x,y+.025,z])} color={dim?"#525045":"#988267"} lineWidth={1}/>
-   {followed?.allocations.some(a=>a.nodeId===id)&&<Line points={path.map(([x,y,z])=>[x,y+.02,z])} color="#dbcda7" dashed lineWidth={1}/>}</group>;
+   {followed?.allocations.some(a=>a.nodeId===id)&&<Line points={path.map(([x,y,z])=>[x,y+.02,z])} color="#ffe39a" lineWidth={3}/>}</group>;
  })}
- {active.map(p=>{const path=routes.get(p.nodes[0]);return path&&<Admission key={p.id} points={path.map(([x,y,z])=>[x,y+.14,z])} paused={paused} onDone={()=>setPulses(old=>old.filter(x=>x.id!==p.id))}/>;})}
+ {active.map(p=>{const path=routes.get(p.nodes[0]);return path&&<group key={p.id} visible={!journey||journey.id===p.jobId}><Admission points={path.map(([x,y,z])=>[x,y+.14,z])} paused={paused} onDone={()=>setPulses(old=>old.filter(x=>x.id!==p.id))}/></group>;})}
  </group>;
  })}</group>;
 }

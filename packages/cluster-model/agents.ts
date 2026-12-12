@@ -1,12 +1,12 @@
 import type{Snapshot}from'../contracts';
-import type{Job}from'./jobs';
+import {jobMatcher, type Job} from './jobs';
 const order=(a:string,b:string)=>a.localeCompare(b,'fr',{numeric:true});
 export function occurrence(s:Snapshot,j:Job){return JSON.stringify([s.cluster.id,s.stream.epoch,j.id,j.submittedAt??null]);}
 export function userBadge(user:string){let h=2166136261;for(const c of user){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}h>>>=0;const colors=['#94c7cc','#b9d3a4','#8ab4db','#ce9eac','#c3cbd4','#c7cd9a'];const shapes=['●','◆','▲','■','⬟','✚'];return{color:colors[h%colors.length],shape:shapes[(h>>>8)%shapes.length],sides:[16,4,3,4,5,8][(h>>>8)%6],rotation:(h>>>8)%6===3?Math.PI/4:0};}
 export function waitingSummary(s:Snapshot,partition:string){const jobs=s.state.jobs.filter(j=>j.partition===partition&&j.status==='queued');return{jobs:jobs.length,users:new Set(jobs.map(j=>j.user)).size};}
 export function waitingUsers(s:Snapshot,partition:string,query=''){
- const q=query.trim().toLocaleLowerCase('fr');const users=new Map<string,Job[]>();
- for(const j of s.state.jobs.filter(j=>j.partition===partition&&j.status==='queued'&&(!q||[j.user,j.id,j.name].some(v=>v.toLocaleLowerCase('fr').includes(q))))){users.set(j.user,[...(users.get(j.user)??[]),j]);}
+ const matches=jobMatcher(query);const users=new Map<string,Job[]>();
+ for(const j of s.state.jobs.filter(j=>j.partition===partition&&j.status==='queued'&&matches(j))){users.set(j.user,[...(users.get(j.user)??[]),j]);}
  return [...users].sort(([a],[b])=>order(a,b)).map(([user,jobs])=>({user,jobs:jobs.sort((a,b)=>order(a.id,b.id))}));
 }
 export function sameUserJobs(s:Snapshot,id:string){const j=s.state.jobs.find(j=>j.id===id);return j?s.state.jobs.filter(other=>other.id!==id&&other.user===j.user).sort((a,b)=>order(a.id,b.id)):[];}
