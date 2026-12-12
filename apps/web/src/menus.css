@@ -1,0 +1,276 @@
+/* Navigation between data sources. Keep live timestamps outside the announcement. */
+.sr-only, .skip-scene:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.app > .source-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 16px;
+  padding-block: 9px;
+}
+.source-header .brand { gap: 11px }
+.source-header .brand small { margin-top: 2px; text-transform: uppercase; }
+.source-nav, .panel-switch {
+  display: flex;
+  padding: 3px;
+  gap: 3px;
+  background: #0a161b;
+  border-radius: 9px;
+}
+.source-nav > *, .panel-switch button, .map-playback button, .map-toolbar button, .active-context button,
+.panel-heading button, .map-return, .skip-scene, .user-jobs > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--ink);
+  background: #1a2b31;
+  border: 1px solid #43585d;
+  border-radius: 6px;
+  min-height: 36px;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.source-nav > *, .panel-switch button { background: transparent; border-color: transparent; color: #bfd0d4; }
+.source-nav > * { padding-inline: 16px; font-size: 13px; }
+.source-nav [aria-current] { cursor: default }
+.source-nav [aria-current], .panel-switch [aria-pressed=true], .map-toolbar button:is([aria-pressed=true],[aria-expanded=true]) {
+  background: #21433c;
+  box-shadow: inset 0 -2px 0 var(--mint);
+  color: #ceffea;
+  border-color: #48786b;
+}
+.app :is(button,input,summary,select,[tabindex]):focus-visible {
+  outline: 2px solid #b4f7df;
+  outline-offset: 2px;
+}
+.app :is(button,select):disabled { cursor: default; opacity: .63; }
+.source-header .connection { text-align: right; font-variant-numeric: tabular-nums; }
+.connection strong { font-size: 13px; font-weight: 600; }
+.connection small { color: var(--muted); line-height: 1.4; margin-top: 3px; }
+.connection.replaying { color: #e0d6ff }
+.connection.replaying i { background: currentColor }
+.stale-note { margin-top: 10px; padding: 8px; font-size: 13px; color: var(--amber); background: #352b1e; }
+
+/* Configuration and actions are separate from the camera and the active filters. */
+.scene-title { container-type: inline-size; }
+.map-heading, .map-playback, .map-toolbar, .map-scope, .panel-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.map-heading, .panel-heading { justify-content: space-between; flex-wrap: wrap; }
+.profile-picker { min-width: 0; max-width: 100%; }
+.profile-picker label { display: block; text-transform: uppercase; }
+#simulation-profile {
+  display: block;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 630;
+  font-size: clamp(17px, 2.4cqw, 26px);
+  letter-spacing: -.5px;
+  border-color: transparent;
+  padding: 2px 10px 2px 0;
+  min-height: 34px;
+  width: 14.5em;
+  max-width: 100%;
+  margin-left: -4px;
+}
+#simulation-profile option { background: #152b38; color: var(--ink); }
+.map-playback { flex-wrap: wrap; }
+.map-playback button { min-height: 40px; }
+#open-jobs, .map-return {
+  color: #11382d;
+  background: var(--mint);
+  border-color: transparent;
+  font-weight: 660;
+}
+#job-demo { color: #d3ffe9; border-color: #518174; background: #18332f; gap: 0; }
+#job-demo span { white-space: pre; }
+.telemetry {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-block: 1px solid var(--edge);
+  margin: 14px 0;
+  padding: 10px 0;
+}
+.telemetry > div + div { border-left: 1px solid var(--edge); padding-left: 16px; }
+.telemetry > div > span { display: flex; align-items: center; color: var(--muted); font-size: 12px; min-height: 28px; }
+.telemetry b { display: block; font-size: clamp(21px, 3cqw, 32px); font-weight: 560; font-variant-numeric: tabular-nums; }
+.telemetry small { display: inline; font-size: 12px; color: var(--muted); }
+.telemetry > div:first-child b { color: var(--mint); }
+.telemetry > div:nth-child(2) b { color: var(--amber); }
+.measure-help { display: inline-flex; }
+.measure-help button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  cursor: help;
+  border: none;
+  border-radius: 50%;
+  color: #bcdfd7;
+  background: transparent;
+  padding: 0;
+}
+.measure-help [role=tooltip] {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% - 11px);
+  right: 0;
+  padding: 10px 12px;
+  background: #e5f6ef;
+  color: #0c2622;
+  box-shadow: 0 4px 14px #0006;
+  width: min(100%, 290px);
+  font-size: 13px;
+  line-height: 1.4;
+  border-radius: 6px;
+}
+.telemetry > div:nth-child(3) [role=tooltip] { right: 20%; }
+.map-toolbar {
+  font-size: 12px;
+  color: var(--muted);
+  gap: 14px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.map-scope { min-width: 0; }
+.map-scope select { min-width: 0; padding: 7px; min-height: 36px; }
+.map-toolbar .view-controls { align-items: center; gap: 4px; }
+#camera-label { margin-right: 4px; }
+.active-context button { font-weight: 450; padding: 4px 9px; min-height: 32px; }
+.active-context button span { font-size: 16px; color: var(--mint); }
+.skip-scene:focus { margin-top: 10px; }
+
+/* The settings share the explorer's column. They never float over the canvas. */
+.panel-heading h2 { font-size: 22px; letter-spacing: -.5px; font-weight: 630; margin: 0; }
+.panel-switch { margin-top: 12px; }
+.panel-switch button { flex: 1; padding-inline: 5px; }
+.panel-scope { color: var(--mint); font-weight: 550; font-size: 12px; margin-top: 12px; }
+.explorer-nav { background: #111e23; padding-bottom: 14px; }
+.panel-heading .back-to-map { display: none; }
+#map-settings fieldset { padding: 0; margin: 22px 0; min-width: 0; border: 0; }
+#map-settings legend { color: var(--mint); font-weight: 600; font-size: 14px; padding: 0; }
+#map-settings label, .node-picker label { display: block; font-size: 13px; margin-top: 14px; }
+#map-settings select, .node-picker select, .user-jobs select { margin: 5px 0; font-size: 13px; }
+#map-settings small, .user-jobs small { color: var(--muted); font-size: 12px; }
+#map-settings .map-decor { display: flex; align-items: center; gap: 8px; min-height: 38px; cursor: pointer; }
+.map-decor input { width: 18px; height: 18px; margin: 0; accent-color: var(--mint); }
+.map-return { width: 100%; min-height: 42px; }
+.node-picker { margin-bottom: 20px; }
+.node-picker label { margin-top: 0; }
+.user-jobs > button { margin: 5px 0; width: 100%; }
+.user-jobs h3 { font-size: 16px; }
+.user-jobs > small { margin: 3px 0 7px; }
+.user-jobs .user-job-counts { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 6px; }
+.user-job-counts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 3px; }
+.user-job-counts dt { font-size: 11px; color: var(--muted); }
+.user-job-counts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.user-job-counts div:first-child dd { color: var(--mint); }
+.user-job-counts div:nth-child(2) dd { color: var(--amber); }
+.job-explorer input::placeholder, .waiting-panel input::placeholder { color: var(--muted); }
+.job-explorer > .job-show-partition { min-height: 36px; margin-top: 9px; font-size: 12px; }
+#details-panel .activity-board th, #details-panel .activity-board td { padding-block: 6px; }
+#details-panel .activity-board button { min-height: 32px; min-width: 36px; }
+#details-panel .activity-board th:first-child { overflow-wrap: anywhere; }
+#details-panel .activity-board th:first-child button { max-width: 100%; }
+
+@media (min-width: 851px) and (min-height: 540px) {
+  #details-panel { scroll-padding-top: 148px; }
+  .explorer-nav { position: sticky; top: -18px; padding-top: 18px; margin-top: -18px; z-index: 1; }
+}
+@media (hover: hover) {
+  :is(.source-nav,.map-playback,.map-toolbar,.panel-switch,.active-context,.panel-heading,.measure-help) button:enabled:hover,
+  #simulation-profile:enabled:hover { background-color: #2a4148; border-color: #7fb0a3; color: white; }
+  #open-jobs:hover, .map-return:hover { background: #c1ffe4; color: #11382d; }
+  .app :is(summary,.activity-board button):hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+@media (max-width: 850px) {
+  .app > .source-header { gap: 8px; }
+  .source-nav > * { padding-inline: 10px; }
+  .source-header .brand small { display: none; }
+  .panel-heading .back-to-map { display: inline-flex; }
+  .app footer { padding-inline: 14px; flex-wrap: wrap; gap: 6px; }
+}
+@media (max-width: 680px) {
+  .app > .source-header { grid-template-columns: auto 1fr; padding: 10px 12px; }
+  .source-nav { grid-row: 2; grid-column: 1 / -1; }
+  .source-nav > * { flex: 1 1 auto; min-height: 38px; padding: 6px; }
+  .source-header .brand { font-size: 16px; gap: 7px; }
+  .source-header .logo { width: 28px; height: 28px; gap: 2px; padding: 6px 5px; }
+  .source-header .logo i { width: 4px; }
+  .source-header .connection strong { font-size: 12px; }
+  .source-header .connection small { font-size: 10px; }
+}
+@container (max-width: 725px) {
+  .map-toolbar { gap: 7px; }
+  .map-playback { gap: 6px; }
+  #job-demo span { display: none; }
+  .telemetry > div + div { padding-left: 8px; }
+}
+@container (max-width: 615px) {
+  .map-heading { display: grid; grid-template-columns: minmax(0,1fr); }
+  .map-playback button { flex: 1 0 auto; padding: 6px; }
+  .map-toolbar { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+  .map-scope select { flex: 1; }
+  .map-toolbar .view-controls { grid-column: 1 / -1; grid-row: 2; }
+  .map-toolbar .view-controls button { flex: 1; padding-inline: 4px; }
+  .telemetry > div > span { font-size: 11px; }
+  .telemetry { grid-template-columns: 1fr 1fr 1.5fr 1.2fr; }
+  .map-scope select, .map-toolbar button { min-height: 40px; }
+}
+@container (max-width: 428px) {
+  .telemetry { grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 10px 0; padding: 6px 0; }
+  .telemetry > div:nth-child(3) { border: 0; padding: 0; }
+  .telemetry > div:nth-child(3) [role=tooltip] { left: 0; right: auto; }
+  .measure-help [role=tooltip] { bottom: calc(50% - 2px); }
+}
+@container (max-width: 360px) {
+  .map-playback button { gap: 4px; padding-inline: 4px; }
+  .map-playback button, .map-toolbar button { font-size: 11.5px; }
+  #freeze .menu-icon { display: none; }
+  .map-scope { gap: 4px; }
+  .map-scope select { padding-inline: 3px; }
+  #display-toggle { padding-inline: 6px; }
+}
+
+/* The scale stays the full width of the panel, independently of label length. */
+.partition-capacity { font-size: 13px; }
+.partition-capacity select { margin-top: 6px; }
+.partition-capacity p { color: var(--muted); line-height: 1.5; }
+.capacity-row { padding-block: 14px; border-top: 1px solid var(--edge); font-variant-numeric: tabular-nums; }
+.capacity-row > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.capacity-row strong { font-size: 15px; }
+.capacity-row > div span { color: var(--muted); font-size: 12px; }
+.capacity-bar { height: 6px; border-radius: 3px; margin: 9px 0 5px; background: #29444f; overflow: hidden; }
+.capacity-bar i { display: block; height: 100%; background: #89c9f0; }
+.partition-states { display: flex; flex-wrap: wrap; gap: 5px 12px; font-size: 12px; list-style: none; padding: 0; margin: 10px 0; }
+.capacity-row .waiting-open { padding: 8px; min-height: 36px; font-size: 12px; }
+.map-drawer .discovery summary, .session-replay summary, .waiting-users summary { padding-block: 8px; }
+.app .waiting-users details { padding-block: 2px; }
+.touch-zoom { display: none; }
+@media (pointer: coarse) {
+  .mouse-zoom { display: none; }
+  .touch-zoom { display: inline; }
+  .capacity-row .waiting-open, #details-panel .activity-board button, .map-job-journey button,
+  .map-waiting-summary button, .user-jobs > button, .job-explorer .job-show-partition,
+  .app .replay-controls button, .app .inspect-job-node { min-height: 40px; }
+  .map-waiting-summary summary { padding-block: 8px; }
+}

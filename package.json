@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test packages/cluster-model/model.test.ts packages/cluster-model/job-fit.test.ts packages/cluster-model/session.test.ts apps/web/src/JobExplorer.test.tsx",
     "test:jobs:browser": "node --import tsx scripts/verify-job-ui.cjs",
+    "test:menus:browser": "node --import tsx scripts/verify-menu-ui.cjs",
     "test:stream": "node --import tsx scripts/verify-stream.ts",
     "examples": "node --import tsx scripts/export-examples.ts"
   },

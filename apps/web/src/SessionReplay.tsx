@@ -8,7 +8,7 @@ type Comparison = {jobId: string; afterIndex: number};
 type Position = {cursor: number | null; comparison: Comparison | null};
 const direct: Position = {cursor: null, comparison: null};
 
-export function useSessionReplay(profile: string, setStatus: (value: string) => void) {
+export function useSessionReplay(profile: string, setStatus: (value: string) => void, active: boolean) {
   const [live, setLive] = useState<Snapshot | null>(null);
   const [recording, setRecording] = useState<Snapshot[]>([]);
   const [position, setPosition] = useState(direct);
@@ -25,8 +25,16 @@ export function useSessionReplay(profile: string, setStatus: (value: string) => 
     setPosition(direct);
     setPlaying(false);
     setDemo(null);
+  }, [profile]);
+
+  // Visiting Slurm suspends the local simulator without replacing the saved session.
+  useEffect(() => {
+    if (!active) {
+      setPlaying(false);
+      return;
+    }
     return connect(profile, setLive, setStatus);
-  }, [profile, setStatus]);
+  }, [active, profile, setStatus]);
 
   useEffect(() => {
     if (live && !replaying) setRecording(old => appendFrame(old, live));
@@ -90,7 +98,7 @@ export function SessionReplay({session, children, onResume}: {
   const gap = missing > 0 ? `Interruption depuis ${time(frames[index - 1])} UTC simulées · ${missing === 1 ? '1 relevé manquant' : missing + ' relevés manquants'}` : '';
   return <section className="session-replay" aria-label="Relecture de la simulation">
     <div className="replay-heading">
-      <strong>{demo ? 'Démo t10 · scénario simple' : replaying ? 'Relecture · session simulée' : 'Session simulée · direct'}</strong>
+      <strong>{demo ? 'Démo t10 · scénario simple' : replaying ? 'Relecture · session simulée' : 'Session simulée'}</strong>
       <span>{snapshot ? `${time(snapshot)} UTC simulées` : 'En attente'}</span>
     </div>
     <div className="replay-controls">
@@ -103,7 +111,7 @@ export function SessionReplay({session, children, onResume}: {
     </div>
     {gap && <p className="journal-gap" role="status">{gap}</p>}
     <small>{demo ? 'Deux états simulés. Votre enregistrement reste séparé et en pause.' :
-      `${frames.length} états conservés sur ${RECORDING_LIMIT} maximum dans cet onglet. La relecture suspend l’enregistrement. Le direct reste connecté.`}</small>
+      `Relevés conservés dans cet onglet · ${frames.length} sur ${RECORDING_LIMIT}. La relecture suspend l’enregistrement.`}</small>
     {children}
   </section>;
 }

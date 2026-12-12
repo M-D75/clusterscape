@@ -14,9 +14,11 @@ npm run dev
 
 Ouvrir http://127.0.0.1:5173. Le simulateur séparé écoute ws://127.0.0.1:8787 ; arrêter avec Ctrl+C. Les services peuvent aussi être lancés séparément avec `npm run simulator` et `npm run web`.
 
-**Découvrir un job en deux étapes.** Cliquez sur **Démo t10 · avant / après** près du titre. Dans la fiche, repérez le motif et l’allocation, puis choisissez **Après** pour retrouver le nœud. **Avant** revient au premier état. Au clavier, utilisez Tab, Entrée ou Espace. **Quitter la démo** retrouve le profil et le suivi précédents, au direct ou à la position de relecture laissée en pause. L’exemple fonctionne aussi avec `npm run web` seul.
+**Retrouver un job.** Ouvrir **Mes jobs** depuis la simulation. Choisir un compte simulé ou saisir un identifiant dans **Rechercher un job**. La recherche couvre tout le cluster. [Menus, périmètres et navigation au clavier](docs/menus.md).
 
-**Essayer le pilote Slurm sans cluster :** lancer `npm run slurm:fixture` dans un autre terminal et cliquer **Pilote Slurm**. Les exemples sont identifiés comme tels. La vue affiche les jobs, les nœuds, les motifs disponibles et l’âge du relevé. [Périmètre du pilote et conditions d’un essai réel](docs/slurm-pilot.md).
+**Découvrir un job en deux étapes.** Ouvrir **Démo t10** près de **Configuration**. Lire le motif, puis choisir **Après** pour retrouver le nœud. **Avant** revient au premier état. Au clavier, utiliser Tab, Entrée ou Espace. **Quitter la démo** retrouve le profil et le suivi précédents, au direct ou à la position de relecture laissée en pause. L’exemple fonctionne aussi avec `npm run web` seul.
+
+**Essayer Slurm sans cluster.** Lancer `npm run slurm:fixture` dans un autre terminal et cliquer sur **Observatoire Slurm**. Vérifier les mentions **Jeu de test** et **Lecture seule**. La vue affiche les jobs, les nœuds, les motifs disponibles et l’âge du relevé. **Simulation 3D** revient à la session simulée. [Périmètre du pilote](docs/slurm-pilot.md).
 
 ## Profil affiché par défaut
 
@@ -46,13 +48,15 @@ Le sélecteur **Périmètre** cadre une partition. **Global** rétablit le clust
 
 Dans les vues Global et Partition, chaque drone représente un compte distinct exécutant au moins un job dans la partition. Chaque drone survole un nœud utilisé par ce compte. Dans **Affichage**, choisissez le mode automatique (global et partition), la visibilité à tous les niveaux ou le masquage. Le compte observé et le périmètre filtrent les drones sans plafonner leur nombre. Le décor paysager peut aussi être masqué. L’onglet **Partitions** donne les effectifs exacts et permet d’ouvrir une file en cliquant sur son nombre de jobs en attente. En vue Nœuds, les agents détaillent les jobs. La largeur des routes indique le nombre de jobs en cours.
 
-L’onglet **Jobs** donne accès à la recherche et au suivi. Un clic sur un bâtiment ou une zone d’attente ouvre **Inspection**. Échap hors saisie ou un clic vide efface la sélection et le filtre en conservant le suivi du job.
+**Affichage** remplace temporairement l’explorateur à côté du paysage, ou en dessous sur petit écran. **Fermer** et **Retour à la carte** ramènent le focus au bouton d’ouverture. Les aides des indicateurs s’ouvrent au survol, au focus ou au toucher. **Lire le paysage** reprend les définitions.
+
+L’onglet **Jobs** donne accès à la recherche et au suivi. **Inspection** permet de choisir un nœud dans une liste. Un clic sur un bâtiment ou une zone d’attente ouvre aussi cette vue. Échap ferme d’abord l’aide, les réglages ou la rubrique ouverte qui contient le focus. Hors saisie, Échap ou un clic vide efface la sélection et le filtre de compte en conservant le suivi du job.
 
 Au dézoom, chaque étiquette de partition montre le total et les compteurs d’états courants non nuls, avec symbole et couleur. Le panneau donne ces compteurs pour toutes les partitions, y compris les appartenances partagées. Les catégories sont exclusives ; le total global déduplique les nœuds et exclut accès/centre. « Alloué » désigne une allocation CPU complète, jamais une saturation mesurée. Les mesures inconnues ne rendent pas inconnu un état d’allocation connu. Les textes accessibles et le survol exposent aussi les zéros. Les badges sont séparés en pixels dans le canevas.
 
 ## Rechercher et suivre un job
 
-« Chercher un job » accepte un identifiant, un utilisateur ou un nom de job (avec ou sans accents), sur le cluster entier. L’identifiant exact apparaît en premier. La sélection ouvre directement la fiche sans effacer la recherche. La fiche distingue demande totale/par nœud, allocation actuelle, attente, réservation, état, utilisateur et partition. Elle reste visible hors filtre. Le bouton « Voir sa partition » cadre explicitement ; une recherche ne rapproche pas automatiquement la caméra.
+« Rechercher un job » accepte un identifiant, un utilisateur ou un nom de job (avec ou sans accents), sur le cluster entier. L’identifiant exact apparaît en premier. La sélection ouvre directement la fiche sans effacer la recherche. La fiche distingue demande totale/par nœud, allocation actuelle, attente, réservation, état, utilisateur et partition. Elle reste visible hors filtre. Le bouton « Voir sa partition » cadre explicitement ; une recherche ne rapproche pas automatiquement la caméra.
 
 Pour un **job simulé en attente**, le motif rapporté et le calcul de capacité sont distincts. La fiche compare les nœuds capables de réunir CPU, mémoire et GPU à vide avec ceux qui ont encore assez de place à l’instant affiché. Les nœuds hors service sont écartés du second décompte. Sur un nœud partagé, les allocations de toutes les partitions et les réservations actives des autres jobs sont déduites une seule fois. La mesure d’usage n’est pas une allocation. Ces chiffres n’indiquent ni destination ni heure de départ et ne sont pas extrapolés au pilote Slurm. **Voir la file** ouvre les autres attentes de la partition sans arrêter le suivi.
 
@@ -71,6 +75,7 @@ npm run test:slurm
 npm run build
 # Avec le site ouvert sur 127.0.0.1:5173 et un navigateur Chromium installé
 npm run test:jobs:browser
+npm run test:menus:browser
 npm run examples
 # Contrôle réseau optionnel avec simulateur démarré (~80 s) :
 npm run test:stream
@@ -100,7 +105,9 @@ Les capsules ambrées se regroupent sous un abri visible à chaque zoom, avec un
 
 « Mes jobs » regroupe les jobs de l’utilisateur simulé choisi, sur le cluster entier. Les compteurs distinguent exécution, attente et états terminaux ; la sélection ouvre le suivi existant, sans changer implicitement la caméra. Ce filtre local n’est pas une authentification. Les motifs d’attente fournis sont regroupés dans le panneau de file et détaillés avec les demandes de ressources dans la fiche du job ; aucune prédiction de démarrage n’est calculée.
 
-La relecture conserve les 240 derniers snapshots reçus dans la mémoire de l’onglet. Le curseur affiche un état enregistré dans tous les panneaux et le paysage. Lire avance d’un snapshot par seconde, puis s’arrête au dernier état enregistré. L’enregistrement est suspendu pendant la relecture ; le flux direct reste connecté, et « Retour au direct » reprend l’enregistrement. Changer de profil réinitialise la session ; une nouvelle époque producteur réinitialise l’enregistrement au direct. Les effets d’admission sont suspendus en relecture. Le journal s’arrête au curseur. Il signale les interruptions et sépare les changements d’état des nœuds, de statut et de motif des jobs. Ni persistance après rechargement, ni durée d’exécution individuelle déduite de la soumission.
+Dans **Simulation 3D**, la relecture conserve les 240 derniers snapshots reçus dans la mémoire de l’onglet. Le curseur affiche un état enregistré dans tous les panneaux et le paysage. Lire avance d’un snapshot par seconde, puis s’arrête au dernier état enregistré. L’enregistrement est suspendu pendant la relecture ; le flux direct reste connecté, et « Retour au direct » reprend l’enregistrement. Changer de profil réinitialise la session ; une nouvelle époque producteur réinitialise l’enregistrement au direct. Les effets d’admission sont suspendus en relecture. Le journal s’arrête au curseur. Il signale les interruptions et sépare les changements d’état des nœuds, de statut et de motif des jobs. Ni persistance après rechargement, ni durée d’exécution individuelle déduite de la soumission.
+
+Ouvrir **Observatoire Slurm** suspend la connexion du simulateur et met une relecture en pause. Au retour, le simulateur se reconnecte et les éventuels relevés manquants figurent dans le journal.
 
 **Historique de…** dans la fiche limite le journal à la soumission suivie. Le sélecteur permet de retrouver la partition de la carte ou le cluster entier. Une ligne de job ouvre la comparaison. Une ligne de nœud donne accès à son inspection et aux jobs alloués de part et d’autre du changement. [Parcours, limites et contrôles au clavier](docs/parcours-job.md).
 

@@ -40,12 +40,15 @@ export function JobExplorer(props: Props) {
     <label className="eyebrow" htmlFor="job-search">RECHERCHER UN JOB</label>
     <input id="job-search" type="search" placeholder="Identifiant, nom du job ou utilisateur"
       value={query} onChange={e => setQuery(e.target.value)} autoComplete="off" aria-describedby="job-search-scope"/>
-    <small id="job-search-scope">Recherche sur le cluster entier, indépendamment du filtre.
-      {s && s.clock.rate > 1 && ' Jobs actifs exhaustifs ; jusqu’à 160 terminés récents. Un suivi ouvert conserve sa dernière observation.'}</small>
-    <button className="job-show-partition" aria-pressed={showAll} onClick={() => {
-      if (!showAll) setQuery('');
-      setShowAll(v => !v);
-    }}>{showAll ? 'Masquer la liste complète' : `Tous les jobs (${s?.state.jobs.length ?? 0}) · hors filtre de partition`}</button>
+    <small id="job-search-scope">Cluster entier, tous comptes et toutes partitions.
+      {s && s.clock.rate > 1 && ' Tous les jobs actifs et jusqu’à 160 terminés récents. Un suivi ouvert conserve sa dernière observation.'}</small>
+    {query.trim() ? <button className="job-show-partition" onClick={() => {
+      setQuery('');
+      document.getElementById('job-search')?.focus();
+    }}>Effacer la recherche</button> :
+      <button className="job-show-partition" disabled={!s} aria-expanded={showAll} onClick={() => setShowAll(v => !v)}>
+        {!s ? 'En attente des données' : showAll ? 'Masquer la liste complète' : `Tous les jobs (${s.state.jobs.length})`}
+      </button>}
     {(query.trim() || showAll) && <div className="job-results" aria-label="Résultats jobs">
       <p className="note" role="status">{!s ? 'En attente des données.' : !results.length
         ? 'Aucun job correspondant.' : `${results.length} résultat(s) · liste complète, défilante`}</p>

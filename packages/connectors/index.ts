@@ -15,10 +15,12 @@ export class SnapshotGate {
     } if (s.sequence <= this.last)
         return null; this.last = s.sequence; return s; }
 }
-export function connect(key: string, onSnapshot: (s: Snapshot) => void, onStatus: (s: string) => void) { let stopped = false, socket: WebSocket, timer: ReturnType<typeof setTimeout>; const gate = new SnapshotGate(key); function open() { onStatus('Connexion'); socket = new WebSocket(`ws://127.0.0.1:8787/?scenario=${key}`); socket.onopen = () => onStatus('En direct'); socket.onmessage = e => { if(stopped)return; try {
+export function connect(key: string, onSnapshot: (s: Snapshot) => void, onStatus: (s: string) => void) { let stopped = false, socket: WebSocket, timer: ReturnType<typeof setTimeout>; const gate = new SnapshotGate(key); function open() { onStatus('Connexion'); socket = new WebSocket(`ws://127.0.0.1:8787/?scenario=${key}`); socket.onmessage = e => { if(stopped)return; try {
     const s = gate.accept(JSON.parse(e.data));
-    if (s)
+    if (s) {
         onSnapshot(s);
+        onStatus('En direct');
+    }
 }
 catch {
     onStatus('Message invalide rejeté');

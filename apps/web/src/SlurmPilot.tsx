@@ -1,3 +1,5 @@
+import {SourceHeader} from './SourceHeader';
+import './slurm.css';
 import {slurmWaitLabel,slurmDrainLabel} from './slurm-labels';
 import {useEffect,useState} from 'react';
 import {slurmSnapshotSchema,type SlurmSnapshot} from '../../../packages/slurm-feed';
@@ -34,33 +36,88 @@ export function SlurmPilot({onSimulation}:{onSimulation:()=>void}) {
  },[]);
  const age=data?Math.max(0,now-Date.parse(data.observedAt)):null;
  const stale=age!==null&&(age>staleAfter||connection!=='received');
- const title=data?.source==='slurm'?'Slurm · données observées':data?.source==='slurm-fixture'?'Slurm · jeu de test':'Pilote Slurm';
- const status=stale?'Dernière observation · données non actualisées':connection==='received'?'Flux reçu':connection==='waiting'?'Serveur connecté · en attente de données':connection==='invalid'?'Message incompatible rejeté':connection==='offline'?'Flux local indisponible · reconnexion automatique':'Connexion au flux local';
+ const source=data?.source==='slurm-fixture'?'Jeu de test':data?'Données observées':'Flux local';
+ const status=stale?'Données non actualisées · dernier relevé conservé':
+   connection==='received'?'Flux reçu':connection==='waiting'?'Serveur connecté · en attente de données':
+   connection==='invalid'?'Message incompatible rejeté':connection==='offline'?'Flux local indisponible · reconnexion automatique':
+   'Connexion au flux local';
+ function changeFilter(value:string){
+   setFilter(value);
+   setNodesLimit(pageSize);
+   setJobsLimit(pageSize);
+ }
  const query=filter.trim().toLocaleLowerCase('fr');
  const matches=(fields:(string|null)[])=>fields.some(f=>f?.toLocaleLowerCase('fr').includes(query));
  const nodes=data?.nodes.filter(n=>matches([n.id,n.state,slurmDrainLabel(n.state),...n.partitions]))??[];
  const jobs=data?.jobs.filter(j=>matches([j.id,j.name,j.user,j.partition,j.state,j.reason,slurmWaitLabel(j.reason),j.nodes]))??[];
  return <div className="app">
-   <header><div className="brand"><span className="logo" aria-hidden="true"><i/><i/><i/></span><div>ClusterScape<small>OBSERVATOIRE DE CALCUL</small></div></div><button className="source-switch" onClick={onSimulation}>Retour à la simulation 3D</button></header>
-   <main className="slurm-main"><section className="landscape slurm-panel" aria-label="Pilote Slurm en lecture seule">
-     <span className="eyebrow">LECTURE SEULE · FLUX SÉPARÉ DE LA SIMULATION</span>
-     <h1>{title}</h1>
-     <p role="status">{status}</p>
-     {data&&age!==null&&<p>Observation : <time dateTime={data.observedAt}>{new Date(data.observedAt).toLocaleString('fr-FR')}</time> · âge {Math.floor(age/1000)} s</p>}
-     {!data&&<p>Le pilote attend le service local sur le port 8788. Pour un essai sans cluster, démarrez <code>npm run slurm:fixture</code>.</p>}
-     {data&&<>
-       <p>Codes Slurm conservés et recherchables ; les explications n’indiquent pas d’heure de démarrage. Une liste de nœuds affichée ne précise pas les ressources allouées à chaque nœud.</p>
-       <label htmlFor="slurm-filter">Filtrer les jobs et les nœuds</label>
-       <input type="search" id="slurm-filter" value={filter} onChange={e=>{setFilter(e.target.value);setNodesLimit(pageSize);setJobsLimit(pageSize);}} placeholder="Identifiant, partition ou état"/>
-       <h2>Jobs observés · {jobs.length}</h2>
-       <div className="slurm-table"><table><caption className="slurm-sr-only">États des jobs</caption><thead><tr>{['Job','Compte','Partition','État','Motif','Nœuds rapportés'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
-       <tbody>{jobs.slice(0,jobsLimit).map(j=><tr key={j.id}><th scope="row">{j.id}<small>{j.name}</small></th><td>{j.user}</td><td>{j.partition}</td><td>{j.state}</td><td>{j.reason??'Non fourni'}{slurmWaitLabel(j.reason)&&<small>{slurmWaitLabel(j.reason)}</small>}</td><td>{j.nodes??'Non fournis'}</td></tr>)}</tbody></table></div>
-       {!jobs.length&&<p>Aucun job affiché.</p>}{jobs.length>jobsLimit&&<button className="source-switch" onClick={()=>setJobsLimit(n=>n+pageSize)}>Afficher plus de jobs</button>}
-       <h2>Nœuds observés · {nodes.length}</h2>
-       <div className="slurm-table"><table><caption className="slurm-sr-only">États des nœuds</caption><thead><tr><th scope="col">Nœud</th><th scope="col">État</th><th scope="col">Partitions</th></tr></thead>
-       <tbody>{nodes.slice(0,nodesLimit).map(n=><tr key={n.id}><th scope="row">{n.id}</th><td>{n.state}{slurmDrainLabel(n.state)&&<small>{slurmDrainLabel(n.state)}</small>}</td><td>{n.partitions.join(', ')||'Non fournies'}</td></tr>)}</tbody></table></div>
-       {!nodes.length&&<p>Aucun nœud affiché.</p>}{nodes.length>nodesLimit&&<button className="source-switch" onClick={()=>setNodesLimit(n=>n+pageSize)}>Afficher plus de nœuds</button>}
-     </>}
-   </section></main>
+   <SourceHeader source="slurm" onSwitch={onSimulation}>
+     <div className={'connection'+(!data||stale?' warning':'')}>
+       <strong>Lecture seule</strong>
+       <small>{source}</small>
+     </div>
+   </SourceHeader>
+   <main className="slurm-main">
+     <section className="slurm-panel" aria-label="Observatoire Slurm en lecture seule">
+       <div className="slurm-overview">
+         <div>
+           <span className="eyebrow">Slurm · lecture seule</span>
+           <h1>{source}</h1>
+         </div>
+         <div className={'slurm-status'+(!data||stale?' warning':'')}>
+           <strong role="status">{status}</strong>
+           {data&&age!==null&&<small>Relevé du <time dateTime={data.observedAt}>
+             {new Date(data.observedAt).toLocaleString('fr-FR')}
+           </time> · il y a {Math.floor(age/1000)} s</small>}
+         </div>
+       </div>
+       {!data&&<p>Le pilote attend le service local sur le port 8788. Pour un essai sans cluster, démarrez <code>npm run slurm:fixture</code>.</p>}
+       {data&&<>
+         <div className="slurm-controls">
+           <div>
+             <label htmlFor="slurm-filter">Filtrer les jobs et les nœuds</label>
+             <div className="slurm-search">
+               <input type="search" id="slurm-filter" value={filter} onChange={e=>changeFilter(e.target.value)}
+                 placeholder="ID, état, motif…" aria-describedby="slurm-scope"/>
+               <button disabled={!filter} onClick={()=>{
+                 changeFilter('');
+                 document.getElementById('slurm-filter')?.focus();
+               }}>Effacer</button>
+             </div>
+           </div>
+           <nav aria-label="Résultats Slurm">
+             <button onClick={()=>document.getElementById('slurm-jobs')?.focus()}>Jobs · {jobs.length}</button>
+             <button onClick={()=>document.getElementById('slurm-nodes')?.focus()}>Nœuds · {nodes.length}</button>
+           </nav>
+         </div>
+         <p id="slurm-scope">Chaque tableau filtre ses propres lignes. Les codes et les explications sont recherchables.</p>
+         <h2 id="slurm-jobs" tabIndex={-1}>Jobs observés <span>{jobs.length} sur {data.jobs.length}</span></h2>
+         <p>Le motif signalé ne donne aucune heure de démarrage. La liste de nœuds ne précise pas les ressources allouées.</p>
+         {jobs.length>0?<table className="slurm-table" aria-labelledby="slurm-jobs">
+           <thead><tr>{['Job','Compte','Partition','État','Motif signalé','Nœuds rapportés'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
+           <tbody>{jobs.slice(0,jobsLimit).map(j=><tr key={j.id}>
+             <th scope="row">{j.id}<small>{j.name}</small></th>
+             <td data-label="Compte">{j.user}</td>
+             <td data-label="Partition">{j.partition}</td>
+             <td data-label="État">{j.state}</td>
+             <td data-label="Motif signalé">{j.reason??'Non fourni'}{slurmWaitLabel(j.reason)&&<small>{slurmWaitLabel(j.reason)}</small>}</td>
+             <td data-label="Nœuds rapportés">{j.nodes??'Non fournis'}</td>
+           </tr>)}</tbody>
+         </table>:<p>{data.jobs.length?'Aucun job ne correspond au filtre.':'Aucun job dans ce relevé.'}</p>}
+         {jobs.length>jobsLimit&&<button onClick={()=>setJobsLimit(n=>n+pageSize)}>Afficher plus de jobs</button>}
+         <h2 id="slurm-nodes" tabIndex={-1}>Nœuds observés <span>{nodes.length} sur {data.nodes.length}</span></h2>
+         {nodes.length>0?<table className="slurm-table" aria-labelledby="slurm-nodes">
+           <thead><tr><th scope="col">Nœud</th><th scope="col">État</th><th scope="col">Partitions</th></tr></thead>
+           <tbody>{nodes.slice(0,nodesLimit).map(n=><tr key={n.id}>
+             <th scope="row">{n.id}</th>
+             <td data-label="État">{n.state}{slurmDrainLabel(n.state)&&<small>{slurmDrainLabel(n.state)}</small>}</td>
+             <td data-label="Partitions">{n.partitions.join(', ')||'Non fournies'}</td>
+           </tr>)}</tbody>
+         </table>:<p>{data.nodes.length?'Aucun nœud ne correspond au filtre.':'Aucun nœud dans ce relevé.'}</p>}
+         {nodes.length>nodesLimit&&<button onClick={()=>setNodesLimit(n=>n+pageSize)}>Afficher plus de nœuds</button>}
+         <button className="slurm-back" onClick={()=>document.getElementById('slurm-filter')?.focus()}>Retour au filtre</button>
+       </>}
+     </section>
+   </main>
  </div>;
 }

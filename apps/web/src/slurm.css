@@ -1,0 +1,76 @@
+.app main.slurm-main { display: block; max-width: 1240px; }
+.slurm-panel {
+  background: #111e23;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: clamp(14px, 2.4vw, 32px);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.slurm-panel .eyebrow { text-transform: uppercase; color: var(--mint); }
+.slurm-panel h1 { margin: 6px 0 0; font-size: clamp(23px, 3vw, 32px); font-weight: 630; letter-spacing: -.8px; }
+.slurm-panel h2 { margin: 24px 0 10px; font-size: 19px; font-weight: 600; scroll-margin-block: 18px; }
+.slurm-panel h2 span { font-size: 13px; font-weight: 500; color: var(--mint); margin-left: 8px; white-space: nowrap; }
+.slurm-panel p, .slurm-panel small { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.slurm-panel p { margin: 8px 0 14px; }
+.slurm-overview, .slurm-controls {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.slurm-overview { align-items: center; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--edge); }
+.slurm-status { text-align: right; color: var(--mint); }
+.slurm-status.warning { color: var(--amber); }
+.slurm-status small { margin-top: 5px; font-variant-numeric: tabular-nums; }
+.slurm-controls > div { flex: 1; min-width: min(100%, 340px); max-width: 520px; }
+.slurm-panel nav, .slurm-search { display: flex; gap: 8px; }
+.slurm-search { margin-top: 7px; }
+.slurm-panel input, .slurm-panel button {
+  color: var(--ink);
+  padding: 8px 12px;
+  font: inherit;
+  background: #1a3039;
+  border: 1px solid #536a73;
+  border-radius: 6px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.slurm-panel input { flex: 1; min-width: 0; background: #0c181d; cursor: text; color-scheme: dark; }
+.slurm-panel input::placeholder { color: var(--muted); }
+.slurm-panel button:enabled:hover { background: #24423e; border-color: #7fb0a3; }
+.slurm-panel .slurm-back { display: block; margin-top: 18px; }
+.slurm-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+.slurm-table th, .slurm-table td { border-bottom: 1px solid var(--edge); text-align: left; padding: 12px; }
+.slurm-table thead th { background: #192d34; font-size: 12px; font-weight: 550; color: #c5d8dc; }
+.slurm-table tbody th { color: var(--mint); }
+.slurm-table small { font-weight: 400; margin-top: 3px; }
+@media (min-width: 851px) {
+  .slurm-table { table-layout: fixed; }
+  .slurm-table[aria-labelledby=slurm-jobs] thead th:first-child { width: 16%; }
+  .slurm-table[aria-labelledby=slurm-jobs] thead th:nth-child(5) { width: 33%; }
+}
+@media (max-width: 1000px) {
+  .slurm-table th, .slurm-table td { padding-inline: 8px; }
+}
+@media (max-width: 850px) {
+  .slurm-status { text-align: left; }
+  .slurm-panel input { font-size: 16px; }
+  .slurm-panel nav { width: 100%; }
+  .slurm-panel nav button { flex: 1; }
+  .slurm-table, .slurm-table tbody { display: block; }
+  .slurm-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .slurm-table tbody tr {
+    display: block;
+    margin-bottom: 12px;
+    background: #10232b;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .slurm-table tbody th { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 0 0 8px; margin-bottom: 6px; }
+  .slurm-table td { display: grid; grid-template-columns: 35% minmax(0, 1fr); gap: 0 8px; padding: 5px 0; border: 0; }
+  .slurm-table td::before { content: attr(data-label) / ""; color: var(--muted); font-size: 12px; }
+  .slurm-table td small { grid-column: 2; }
+}
