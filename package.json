@@ -5,6 +5,9 @@
   "scripts": {
     "dev": "concurrently -k \"npm:simulator\" \"npm:web\"",
     "web": "vite --host 127.0.0.1 apps/web",
+    "slurm:fixture": "node --import tsx apps/slurm/index.ts --fixture",
+    "slurm:live": "node --import tsx apps/slurm/index.ts --live",
+    "test:slurm": "node --import tsx --test apps/slurm/adapter.test.ts",
     "simulator": "node --import tsx apps/simulator/index.ts",
     "build": "vite build apps/web",
     "typecheck": "tsc --noEmit",
