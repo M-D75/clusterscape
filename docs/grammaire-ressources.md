@@ -16,9 +16,9 @@ Le rapport entre capacité et référence est exprimé en doublements et normali
 
 ## Allocation versus mesure
 
-Contre-marques au sol vertes et petite barre devant le CPU indiquent des ressources allouées aux jobs running. Les réservations restent des contours distincts bleu/ambre ; elles ne remplissent pas les silos et ne font pas tourner les turbines. Le contour violet de suivi conserve son sens : nœud lié au job, allocation ou réservation différenciée.
+Au-dessus des turbines, un capot lisse recouvre le rail nervuré sur une longueur proportionnelle aux CPU alloués aux jobs. Les nervures découvertes indiquent les CPU non alloués, même sur un nœud indisponible. Les réservations restent des contours distincts bleu/ambre ; elles ne remplissent pas les silos et ne font pas tourner les turbines. Le contour violet de suivi conserve son sens : nœud lié au job, allocation ou réservation différenciée.
 
-La turbine tourne selon `usage` CPU connue et fraîche. Trois petits volumes de vapeur au maximum apparaissent en détail proche pour une mesure CPU positive ; c’est une métaphore informatique sans mesure d’énergie ou d’émission réelle. Le remplissage des silos représente `memoryUsed / memory`, mesure globale au nœud en Gio, distincte de la mémoire allouée et non attribuable à un job seul. Une faible mémoire système de fond peut être mesurée sur un nœud sans job.
+La turbine tourne selon `usage` CPU connue et fraîche. Trois petits volumes de vapeur au maximum apparaissent en détail proche pour une mesure CPU positive ; c’est une métaphore informatique sans mesure d’énergie ou d’émission réelle. Le remplissage des silos représente `memoryUsed / memory`, mesure globale au nœud en Gio, distincte de la mémoire allouée et non attribuable à un job seul. Une faible mémoire système de fond peut être mesurée sur un nœud sans job. Les capots CPU et les silos RAM rejoignent progressivement chaque nouvelle valeur en simulation. Les nombres du panneau restent ceux du dernier relevé ; le mouvement réduit, la relecture et les mesures inconnues ne sont pas interpolés.
 
 La simulation ne fournit aucune mesure GPU : cœur et bandes restent **neutres fixes**, sans animation attribuée à une utilisation inventée. L’allocation GPU reste connue et peut être signalée par son contour.
 

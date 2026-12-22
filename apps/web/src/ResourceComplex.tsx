@@ -1,13 +1,26 @@
 import {BuildingDetail} from './CampusDetails';
-import {computeHall,turbine,impeller,cassette} from './ComputeArchitecture';
+import {cpuRail,cpuRailLength,computeHall,turbine,impeller,cassette} from './ComputeArchitecture';
 import {useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Line} from '@react-three/drei';
-import {Group,BoxGeometry,CylinderGeometry} from 'three';
+import {Group,BoxGeometry,CylinderGeometry,type Mesh} from 'three';
+import {advanceResourceFill,resourceFill} from './resource-fill';
 import type {Snapshot} from '../../../packages/contracts';
 import {installedResources,visualCapacity,resourceReading,measuredRatio,cpuMotion,type CapacityRange} from '../../../packages/world/resources';
 const box=new BoxGeometry(1,1,1), cylinder=new CylinderGeometry(1,1,1,16);
 function Frame({center,width,depth,allocated,reserved,opacity}:{center:[number,number,number];width:number;depth:number;allocated:boolean;reserved:boolean;opacity:number}){if(!allocated&&!reserved)return null;const[x,y,z]=center;return <Line points={[[x-width/2,y,z-depth/2],[x+width/2,y,z-depth/2],[x+width/2,y,z+depth/2],[x-width/2,y,z+depth/2],[x-width/2,y,z-depth/2]]} color={allocated?'#a4f1ca':'#a7bfff'} dashed={!allocated&&reserved} lineWidth={2} transparent opacity={opacity}/>;}
+function setMemoryFill(mesh:Mesh,value:number|null){
+ mesh.visible=value!==null&&value>0;
+ const share=value??0;
+ mesh.position.set(0,.02+.52*share,0);
+ mesh.scale.set(.18,1.04*share,.18);
+}
+function setCpuFill(mesh:Mesh,value:number|null){
+ mesh.visible=value!==null&&value>0;
+ const share=value??0;
+ mesh.position.set(0,.085,cpuRailLength*(1-share)/2);
+ mesh.scale.set(.29,.17,cpuRailLength*share);
+}
 export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,onSelect,onResource,ranges,highlight,selectedResource}:{
  s:Snapshot;id:string;detail:number;dim:boolean;selected:boolean;stale:boolean;reducedMotion:boolean;
  onSelect:()=>void;onResource:(kind:string)=>void;ranges:Map<string,CapacityRange>;highlight:string;selectedResource:string|null
@@ -18,9 +31,23 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
  const steam=useRef<Group>(null);
  const motion=cpuMotion(r.cpu.usage,n.status!=='ready'||n.responding===false,stale,reducedMotion);
  const opacity=dim?.16:1;
+ const cpuShare=measuredRatio(r.cpu.allocated,r.cpu.capacity);
  const fill=measuredRatio(r.memory.used,r.memory.capacity);
+ const cpuVisual=useRef(resourceFill(cpuShare));
+ const memoryVisual=useRef(resourceFill(fill));
+ const cpuCap=useRef<Mesh|null>(null);
+ const memoryColumns=useRef<(Mesh|null)[]>([]);
  const phase=useRef(0);
  useFrame((_,delta)=>{
+   const immediate=reducedMotion||stale;
+   // A stalled frame must not skip the whole visible transition.
+   const fillDelta=Math.min(.10,delta);
+   if(advanceResourceFill(cpuVisual.current,cpuShare,fillDelta,immediate)&&cpuCap.current) {
+     setCpuFill(cpuCap.current,cpuVisual.current.value);
+   }
+   if(advanceResourceFill(memoryVisual.current,fill,fillDelta,immediate)) {
+     for(const mesh of memoryColumns.current) if(mesh)setMemoryFill(mesh,memoryVisual.current.value);
+   }
    if(motion<=0||detail<=0)return;
    phase.current+=Math.min(.05,delta)*motion;
    for(const fan of rotors.current) if(fan)fan.rotation.z=phase.current*3;
@@ -57,13 +84,24 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
        </group>;
        if(memory)return <group key={i} position={[(i-(count-1)/2)*.49,.06,0]} scale={[1,height,1]}>
          <mesh geometry={cylinder} position={[0,.55,0]} scale={[.21,1.08,.21]}><meshStandardMaterial color="#b79ae9" wireframe={fill===null} transparent opacity={.34*alpha} depthWrite={false}/></mesh>
-         {fill!==null&&fill>0&&<mesh geometry={cylinder} position={[0,.02+.52*fill,0]} scale={[.18,1.04*fill,.18]}><meshStandardMaterial color="#a775e8" transparent opacity={alpha}/></mesh>}
+         {fill!==null&&<mesh geometry={cylinder} name="ram-used-fill" ref={mesh=>{
+           memoryColumns.current[i]=mesh;
+           if(mesh)setMemoryFill(mesh,reducedMotion||stale?fill:memoryVisual.current.value);
+         }}><meshStandardMaterial color="#a775e8" transparent opacity={alpha}/></mesh>}
          {[.045,1.09].map(y=><mesh key={y} geometry={cylinder} position={[0,y,0]} scale={[.23,.08,.23]}><meshStandardMaterial color="#ac9cc4" transparent opacity={alpha}/></mesh>)}
        </group>;
        if(gpu)return <mesh key={i} position={[lane,.055,count===1?0:.39-row*.65]} scale={[1,height,1]} geometry={cassette}>{coating}</mesh>;
        return <mesh key={i} position={[width*((i+.5)/count-.5),.05+.16*height,0]} scale={[width*.82/count,.32*height,.26]} geometry={box}><meshStandardMaterial color="#9fbca3" transparent opacity={alpha}/></mesh>;
      })}
-     {cpu&&r.cpu.allocated>0&&<mesh geometry={box} position={[-width/2+width*r.cpu.allocated/n.cpus/2,.09,depth/2]} scale={[width*r.cpu.allocated/n.cpus,.045,.045]}><meshBasicMaterial color="#a4f1ca" transparent opacity={alpha}/></mesh>}
+     {cpu&&<group name="cpu-allocation-rail" position={[0,.11+.39*height,0]}>
+       <mesh geometry={cpuRail}>{coating}</mesh>
+       {cpuShare!==null&&<mesh geometry={box} name="cpu-allocation-fill" ref={mesh=>{
+         cpuCap.current=mesh;
+         if(mesh)setCpuFill(mesh,reducedMotion||stale?cpuShare:cpuVisual.current.value);
+       }}>
+         <meshBasicMaterial color="#a4f1ca" transparent={alpha<1} opacity={alpha}/>
+       </mesh>}
+     </group>}
      {cpu&&r.cpu.usage===null&&<mesh geometry={box} position={[0,.18,.70]} rotation={[0,0,-.6]} scale={[.24,.04,.02]}><meshBasicMaterial color="#f1cd87" transparent opacity={alpha}/></mesh>}
      {cpu&&motion>0&&detail>.6&&!dim&&<group ref={steam}>{[0,1,2].map(i=><mesh key={i} position={[.025*i,.85+i*.15,0]}><sphereGeometry args={[.046+i*.012,6,4]}/><meshBasicMaterial color="#c8d5dc" transparent opacity={alpha*.18} depthWrite={false}/></mesh>)}</group>}
      {reading&&<Frame center={[0,.06,0]} width={width} depth={depth} allocated={reading.allocated>0} reserved={reading.reserved} opacity={alpha}/>}

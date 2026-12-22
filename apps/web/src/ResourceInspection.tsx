@@ -13,8 +13,13 @@ export function ResourceInspection({snapshot,node,kind,ranges,onChange}:{
     <label>Équipement de {node.name} <select value={item?.key??''} onChange={e=>onChange(e.target.value||null)}>
       <option value="">Bâtiment entier</option>{items.map(r=><option key={r.key} value={r.key}>{r.name} ({r.unit})</option>)}
     </select></label>
+    {node.cpus>0&&(!kind||kind==='cpu')&&<p><strong>{readings.cpu.allocated} / {node.cpus} CPU alloués</strong> aux jobs
+      {' · '}{(100*readings.cpu.allocated/node.cpus).toLocaleString('fr-FR',{maximumFractionDigits:1})} %
+      {' · '}{node.cpus-readings.cpu.allocated} non alloués.
+      {(node.status!=='ready'||node.responding===false)&&' Nœud indisponible pour de nouvelles allocations.'}
+      {readings.cpu.reserved&&' Réservation associée.'}</p>}
     {item&&range&&<article><strong>{item.name} · {item.value.toLocaleString('fr-FR')} {item.unit}</strong>
-      {reading&&<p>Allocation : {reading.allocated.toLocaleString('fr-FR')} {item.unit}{reading.reserved?' · Réservation associée':''}</p>}
+      {reading&&kind!=='cpu'&&<p>Allocation : {reading.allocated.toLocaleString('fr-FR')} {item.unit}{reading.reserved?' · Réservation associée':''}</p>}
       <p>Utilisation : {kind==='cpu'&&readings.cpu.usage!==null?readings.cpu.usage+' %':kind==='memory'&&readings.memory.used!==null?readings.memory.used.toLocaleString('fr-FR')+' Gio':'mesure indisponible'}</p>
       <small>Capacités installées sur ce cluster : {range.min.toLocaleString('fr-FR')} à {range.max.toLocaleString('fr-FR')} {item.unit} par nœud équipé.</small>
     </article>}

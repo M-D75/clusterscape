@@ -34,3 +34,11 @@ export const cassette=paintedGeometry([
   box(0,.30,0,.27,.52,.36,'#945d3f'),box(0,.06,0,.30,.10,.40,steel),
   ...Array.from({length:7},(_,i)=>box(-.128+i*.043,.35,0,.023,.56,.37,'#efaa67'))
 ]);
+
+// A ribbed spine and a raised sleeve share the length of the turbine bank.
+export const cpuRailLength=1.28;
+export const cpuRail=paintedGeometry([
+  box(0,0,0,.25,.07,cpuRailLength,dark),
+  ...Array.from({length:8},(_,i)=>box(0,.045,cpuRailLength*((i+.5)/8-.5),.26,.045,.04,'#b0c1cb')),
+  ...[-1,1].map(side=>box(0,-.10,side*.56,.13,.20,.09,steel))
+]);
