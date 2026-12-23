@@ -1,5 +1,5 @@
 import {BuildingDetail} from './CampusDetails';
-import {serviceSpine,turbineHousing,turbineBlades,cassette} from './ComputeArchitecture';
+import {cpuFaceRadius,cpuCapacityRim,serviceSpine,turbineHousing,turbineBlades,cassette} from './ComputeArchitecture';
 import {useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Line} from '@react-three/drei';
@@ -8,10 +8,10 @@ import {advanceResourceFill,resourceFill} from './resource-fill';
 import type {Snapshot} from '../../../packages/contracts';
 import {installedResources,visualCapacity,resourceReading,measuredRatio,cpuMotion,type CapacityRange} from '../../../packages/world/resources';
 const box=new BoxGeometry(1,1,1), cylinder=new CylinderGeometry(1,1,1,16);
-const discBounds=new Sphere(new Vector3(),.775);
+const discBounds=new Sphere(new Vector3(),cpuFaceRadius);
 const rimPoints=Array.from({length:65},(_,i):[number,number,number]=>{
  const angle=i*Math.PI/32;
- return [1.035*Math.cos(angle),.07,1.035*Math.sin(angle)];
+ return [1.14*Math.cos(angle),.07,1.14*Math.sin(angle)];
 });
 function Frame({center,width,depth,allocated,reserved,opacity}:{center:[number,number,number];width:number;depth:number;allocated:boolean;reserved:boolean;opacity:number}){if(!allocated&&!reserved)return null;const[x,y,z]=center;return <Line points={[[x-width/2,y,z-depth/2],[x+width/2,y,z-depth/2],[x+width/2,y,z+depth/2],[x-width/2,y,z+depth/2],[x-width/2,y,z-depth/2]]} color={allocated?'#a4f1ca':'#a7bfff'} dashed={!allocated&&reserved} lineWidth={2} transparent opacity={opacity}/>;}
 function setMemoryFill(mesh:Mesh,value:number|null){
@@ -29,7 +29,7 @@ function setCpuFill(mesh:Mesh,value:number|null){
  const segments=positions.count-2;
  for(let i=0;i<=segments;i++){
    const angle=Math.PI/2+2*Math.PI*share*i/segments;
-   positions.setXY(i+1,.775*Math.cos(angle),.775*Math.sin(angle));
+   positions.setXY(i+1,cpuFaceRadius*Math.cos(angle),cpuFaceRadius*Math.sin(angle));
  }
  positions.needsUpdate=true;
 }
@@ -107,12 +107,13 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
          color={active?'#e2fffa':r.cpu.allocated>0?'#a4f1ca':'#a7bfff'}
          dashed={!active&&r.cpu.allocated===0&&r.cpu.reserved} lineWidth={2} transparent opacity={alpha}/>}
        <mesh geometry={turbineHousing}>{coating}</mesh>
-       <group ref={rotor}><mesh geometry={turbineBlades}>{coating}</mesh></group>
+       <mesh name="cpu-capacity-rim" geometry={cpuCapacityRim(n.cpus)}>{coating}</mesh>
+       <group name="cpu-rotor" ref={rotor}><mesh geometry={turbineBlades}>{coating}</mesh></group>
        <mesh name="cpu-allocation-fill" position={[0,.339,0]} rotation={[-Math.PI/2,0,0]} ref={mesh=>{
          cpuCap.current=mesh;
          if(mesh)setCpuFill(mesh,reducedMotion||stale?cpuShare:cpuVisual.current.value);
        }}>
-         <circleGeometry args={[.775,64]}/>
+         <circleGeometry args={[cpuFaceRadius,64]}/>
          <meshBasicMaterial color="#a4f1ca" transparent={alpha<1} opacity={alpha}/>
        </mesh>
      </group>}
