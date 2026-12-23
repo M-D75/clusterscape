@@ -1,13 +1,18 @@
 import {BuildingDetail} from './CampusDetails';
-import {cpuRail,cpuRailLength,computeHall,turbine,impeller,cassette} from './ComputeArchitecture';
+import {serviceSpine,turbineHousing,turbineBlades,cassette} from './ComputeArchitecture';
 import {useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Line} from '@react-three/drei';
-import {Group,BoxGeometry,CylinderGeometry,type Mesh} from 'three';
+import {Group,BoxGeometry,CylinderGeometry,Sphere,Vector3,type Mesh} from 'three';
 import {advanceResourceFill,resourceFill} from './resource-fill';
 import type {Snapshot} from '../../../packages/contracts';
 import {installedResources,visualCapacity,resourceReading,measuredRatio,cpuMotion,type CapacityRange} from '../../../packages/world/resources';
 const box=new BoxGeometry(1,1,1), cylinder=new CylinderGeometry(1,1,1,16);
+const discBounds=new Sphere(new Vector3(),.775);
+const rimPoints=Array.from({length:65},(_,i):[number,number,number]=>{
+ const angle=i*Math.PI/32;
+ return [1.035*Math.cos(angle),.07,1.035*Math.sin(angle)];
+});
 function Frame({center,width,depth,allocated,reserved,opacity}:{center:[number,number,number];width:number;depth:number;allocated:boolean;reserved:boolean;opacity:number}){if(!allocated&&!reserved)return null;const[x,y,z]=center;return <Line points={[[x-width/2,y,z-depth/2],[x+width/2,y,z-depth/2],[x+width/2,y,z+depth/2],[x-width/2,y,z+depth/2],[x-width/2,y,z-depth/2]]} color={allocated?'#a4f1ca':'#a7bfff'} dashed={!allocated&&reserved} lineWidth={2} transparent opacity={opacity}/>;}
 function setMemoryFill(mesh:Mesh,value:number|null){
  mesh.visible=value!==null&&value>0;
@@ -18,8 +23,15 @@ function setMemoryFill(mesh:Mesh,value:number|null){
 function setCpuFill(mesh:Mesh,value:number|null){
  mesh.visible=value!==null&&value>0;
  const share=value??0;
- mesh.position.set(0,.085,cpuRailLength*(1-share)/2);
- mesh.scale.set(.29,.17,cpuRailLength*share);
+ // A sector's area is proportional to its angle, including very small allocations.
+ mesh.geometry.boundingSphere=discBounds;
+ const positions=mesh.geometry.getAttribute('position');
+ const segments=positions.count-2;
+ for(let i=0;i<=segments;i++){
+   const angle=Math.PI/2+2*Math.PI*share*i/segments;
+   positions.setXY(i+1,.775*Math.cos(angle),.775*Math.sin(angle));
+ }
+ positions.needsUpdate=true;
 }
 export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,onSelect,onResource,ranges,highlight,selectedResource}:{
  s:Snapshot;id:string;detail:number;dim:boolean;selected:boolean;stale:boolean;reducedMotion:boolean;
@@ -27,7 +39,7 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
 }){
  const n=s.state.nodes.find(n=>n.id===id)!;
  const r=resourceReading(s,id);
- const rotors=useRef<(Group|null)[]>([]);
+ const rotor=useRef<Group>(null);
  const steam=useRef<Group>(null);
  const motion=cpuMotion(r.cpu.usage,n.status!=='ready'||n.responding===false,stale,reducedMotion);
  const opacity=dim?.16:1;
@@ -50,13 +62,13 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
    }
    if(motion<=0||detail<=0)return;
    phase.current+=Math.min(.05,delta)*motion;
-   for(const fan of rotors.current) if(fan)fan.rotation.z=phase.current*3;
+   if(rotor.current)rotor.current.rotation.y=phase.current*3;
    if(steam.current)steam.current.children.forEach((p,i)=>{p.position.y=.84+((phase.current*.32+i/3)%1)*.48;});
  });
  if(n.kind==='access')return <group onClick={e=>{e.stopPropagation();onSelect();}}>{detail>.2&&!dim&&<BuildingDetail kind="access"/>}<mesh geometry={box} position={[0,.28,0]} scale={[1.6,.55,1.2]}><meshStandardMaterial color="#9baeb8" transparent opacity={opacity}/></mesh><mesh geometry={cylinder} position={[0,.66,0]} scale={[.2,.3,.2]}><meshStandardMaterial color="#c1d3dc" transparent opacity={opacity}/></mesh></group>;
  return <group onClick={e=>{e.stopPropagation();onSelect();}}>
  <mesh geometry={box} position={[0,.04,0]} scale={[2.52,.08,2.3]}><meshStandardMaterial color={selected?'#42606e':'#233b48'} transparent opacity={opacity}/></mesh>
- <mesh geometry={computeHall}><meshStandardMaterial vertexColors color={highlight?'#8b999e':'white'} transparent={dim} opacity={opacity}/></mesh>
+ <mesh geometry={serviceSpine}><meshStandardMaterial vertexColors color={highlight?'#8b999e':'white'} transparent={dim} opacity={opacity}/></mesh>
  {selected&&<Line points={[[-1.38,.07,-1.28],[1.38,.07,-1.28],[1.38,.07,1.28],[-1.38,.07,1.28],[-1.38,.07,-1.28]]} color="white" lineWidth={2}/>}
  {installedResources(n).map((resource,_,installed)=>{
    const kind=resource.key,range=ranges.get(kind)!;
@@ -67,21 +79,18 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
    const cpu=kind==='cpu',memory=kind==='memory',gpu=kind==='gpu';
    const reading=cpu?r.cpu:memory?r.memory:gpu?r.gpu:null;
    const extra=installed.filter(v=>!['cpu','memory','gpu'].includes(v.key));
-   const x=cpu?-.83:gpu?.83:memory?0:((extra.indexOf(resource)+.5)/extra.length-.5)*.85;
-   const z=memory?-.77:cpu||gpu?.20:.03;
-   const width=memory?count*.49:cpu||gpu?.78:.80/extra.length;
-   const depth=memory?.53:cpu||gpu?1.38:.36;
-   const floor=cpu||gpu||memory?.1:.85;
+   const radius=.62+.22*(height-.68)/.95;
+   const x=cpu?(n.gpus>0?-.31:0):gpu?.91:memory?0:((extra.indexOf(resource)+.5)/extra.length-.5)*.85;
+   const z=memory?-.84:cpu||gpu?.14:1.04;
+   const width=memory?count*.49:cpu?2*radius:gpu?.67:.80/extra.length;
+   const depth=memory?.53:cpu?2*radius:gpu?1.38:.18;
+   const floor=cpu||gpu||memory?.1:.25;
    return <group key={kind} name={JSON.stringify([s.cluster.id,id,kind])} userData={{nodeId:id,resource:kind}}
      position={[x,floor,z]} onClick={e=>{e.stopPropagation();onResource(kind);}}>
-     <mesh geometry={box} position={[0,.025,0]} scale={[width,.05,depth]}><meshStandardMaterial color={active?'#7bd3c9':'#40555e'} transparent opacity={alpha}/></mesh>
-     {Array.from({length:count},(_,i)=>{
+     {!cpu&&<mesh geometry={box} position={[0,.025,0]} scale={[width,.05,depth]}><meshStandardMaterial color={active?'#7bd3c9':'#40555e'} transparent opacity={alpha}/></mesh>}
+     {!cpu&&Array.from({length:count},(_,i)=>{
        const lane=count>2?(i%2-.5)*.37:0;
        const row=count>2?Math.floor(i/2):i;
-       if(cpu)return <group key={i} position={[lane,.19*height+.07,(count===1?0:.39-row*.65)]} scale={[count>2?.83:1,height,1]}>
-         <mesh geometry={turbine}>{coating}</mesh>
-         <group ref={g=>{rotors.current[i]=g;}} position={[0,0,.192]}><mesh geometry={impeller}>{coating}</mesh></group>
-       </group>;
        if(memory)return <group key={i} position={[(i-(count-1)/2)*.49,.06,0]} scale={[1,height,1]}>
          <mesh geometry={cylinder} position={[0,.55,0]} scale={[.21,1.08,.21]}><meshStandardMaterial color="#b79ae9" wireframe={fill===null} transparent opacity={.34*alpha} depthWrite={false}/></mesh>
          {fill!==null&&<mesh geometry={cylinder} name="ram-used-fill" ref={mesh=>{
@@ -93,19 +102,24 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
        if(gpu)return <mesh key={i} position={[lane,.055,count===1?0:.39-row*.65]} scale={[1,height,1]} geometry={cassette}>{coating}</mesh>;
        return <mesh key={i} position={[width*((i+.5)/count-.5),.05+.16*height,0]} scale={[width*.82/count,.32*height,.26]} geometry={box}><meshStandardMaterial color="#9fbca3" transparent opacity={alpha}/></mesh>;
      })}
-     {cpu&&<group name="cpu-allocation-rail" position={[0,.11+.39*height,0]}>
-       <mesh geometry={cpuRail}>{coating}</mesh>
-       {cpuShare!==null&&<mesh geometry={box} name="cpu-allocation-fill" ref={mesh=>{
+     {cpu&&<group name="cpu-allocation-disc" scale={[radius,.78+.26*height,radius]}>
+       {(active||r.cpu.allocated>0||r.cpu.reserved)&&<Line points={rimPoints}
+         color={active?'#e2fffa':r.cpu.allocated>0?'#a4f1ca':'#a7bfff'}
+         dashed={!active&&r.cpu.allocated===0&&r.cpu.reserved} lineWidth={2} transparent opacity={alpha}/>}
+       <mesh geometry={turbineHousing}>{coating}</mesh>
+       <group ref={rotor}><mesh geometry={turbineBlades}>{coating}</mesh></group>
+       <mesh name="cpu-allocation-fill" position={[0,.339,0]} rotation={[-Math.PI/2,0,0]} ref={mesh=>{
          cpuCap.current=mesh;
          if(mesh)setCpuFill(mesh,reducedMotion||stale?cpuShare:cpuVisual.current.value);
        }}>
+         <circleGeometry args={[.775,64]}/>
          <meshBasicMaterial color="#a4f1ca" transparent={alpha<1} opacity={alpha}/>
-       </mesh>}
+       </mesh>
      </group>}
-     {cpu&&r.cpu.usage===null&&<mesh geometry={box} position={[0,.18,.70]} rotation={[0,0,-.6]} scale={[.24,.04,.02]}><meshBasicMaterial color="#f1cd87" transparent opacity={alpha}/></mesh>}
+     {cpu&&r.cpu.usage===null&&<mesh geometry={box} position={[0,.22,radius]} rotation={[0,0,-.6]} scale={[.24,.04,.02]}><meshBasicMaterial color="#f1cd87" transparent opacity={alpha}/></mesh>}
      {cpu&&motion>0&&detail>.6&&!dim&&<group ref={steam}>{[0,1,2].map(i=><mesh key={i} position={[.025*i,.85+i*.15,0]}><sphereGeometry args={[.046+i*.012,6,4]}/><meshBasicMaterial color="#c8d5dc" transparent opacity={alpha*.18} depthWrite={false}/></mesh>)}</group>}
-     {reading&&<Frame center={[0,.06,0]} width={width} depth={depth} allocated={reading.allocated>0} reserved={reading.reserved} opacity={alpha}/>}
-     {active&&<Line points={[[-width/2,.075,-depth/2],[width/2,.075,-depth/2],[width/2,.075,depth/2],[-width/2,.075,depth/2],[-width/2,.075,-depth/2]]} color="#e2fffa" lineWidth={2}/>}
+     {!cpu&&reading&&<Frame center={[0,.06,0]} width={width} depth={depth} allocated={reading.allocated>0} reserved={reading.reserved} opacity={alpha}/>}
+     {!cpu&&active&&<Line points={[[-width/2,.075,-depth/2],[width/2,.075,-depth/2],[width/2,.075,depth/2],[-width/2,.075,depth/2],[-width/2,.075,-depth/2]]} color="#e2fffa" lineWidth={2}/>}
    </group>;
  })}
  {n.status==='invalid'&&<Line points={[[0,1.5,.6],[-.35,.85,.6],[.35,.85,.6],[0,1.5,.6]]} color="#f4cf87" lineWidth={3}/>}{(n.status==='down'||n.responding===false)&&<Line points={[[-.45,1.2,.7],[.45,1.2,.7]]} color="#d4dce5" lineWidth={4}/>}
