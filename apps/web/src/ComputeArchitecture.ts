@@ -53,7 +53,26 @@ export function cpuCapacityRim(cpus:number){
   capacityRims.set(key,geometry);
   return geometry;
 }
-export const cassette=paintedGeometry([
-  box(0,.30,0,.27,.52,.36,'#945d3f'),box(0,.06,0,.30,.10,.40,steel),
-  ...Array.from({length:7},(_,i)=>box(-.128+i*.043,.35,0,.023,.56,.37,'#efaa67'))
-]);
+// One shared draw call for a rack, including its cards and fixed retaining clips.
+const gpuRacks=new Map<number,BufferGeometry>();
+export function gpuRack(capacity:number){
+  const slots=Math.min(capacity,8);
+  const cached=gpuRacks.get(slots);
+  if(cached)return cached;
+  const pieces:Piece[]=[
+    box(0,.08,0,.68,.12,1.30,dark),
+    ...[-1,1].map(side=>box(side*.32,.23,0,.048,.29,1.30,steel)),
+    box(0,.23,-.62,.65,.29,.05,steel),
+    box(0,.23,.55,.65,.30,.21,steel)
+  ];
+  const pitch=1.04/slots;
+  for(let i=0;i<slots;i++){
+    const z=-.60+(i+.5)*pitch;
+    pieces.push(box(0,.24,z,.54,.24,pitch*.82,'#a76543'),
+      box(-.27,.28,z,.055,.12,pitch*.39,ivory),box(.27,.28,z,.055,.12,pitch*.39,ivory));
+    for(let fin=0;fin<10;fin++)pieces.push(box((fin-4.5)*.046,.37,z,.025,.065,pitch*.78,'#f3a268'));
+  }
+  const geometry=paintedGeometry(pieces);
+  gpuRacks.set(slots,geometry);
+  return geometry;
+}

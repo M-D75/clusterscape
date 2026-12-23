@@ -1,9 +1,9 @@
 import {BuildingDetail} from './CampusDetails';
-import {cpuFaceRadius,cpuCapacityRim,serviceSpine,turbineHousing,turbineBlades,cassette} from './ComputeArchitecture';
+import {cpuFaceRadius,cpuCapacityRim,serviceSpine,turbineHousing,turbineBlades,gpuRack} from './ComputeArchitecture';
 import {useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Line} from '@react-three/drei';
-import {Group,BoxGeometry,CylinderGeometry,Sphere,Vector3,type Mesh} from 'three';
+import {CanvasTexture,SRGBColorSpace,Group,BoxGeometry,CylinderGeometry,Sphere,Vector3,type Mesh} from 'three';
 import {advanceResourceFill,resourceFill} from './resource-fill';
 import type {Snapshot} from '../../../packages/contracts';
 import {installedResources,visualCapacity,resourceReading,measuredRatio,cpuMotion,type CapacityRange} from '../../../packages/world/resources';
@@ -13,6 +13,24 @@ const rimPoints=Array.from({length:65},(_,i):[number,number,number]=>{
  const angle=i*Math.PI/32;
  return [1.14*Math.cos(angle),.07,1.14*Math.sin(angle)];
 });
+// The feed supplies no GPU activity sample. Keep the plaque distinct from a measured zero.
+let unknownGpuTexture:CanvasTexture|undefined;
+function gpuUnknownPlaque(){
+ if(unknownGpuTexture)return unknownGpuTexture;
+ const canvas=document.createElement('canvas');
+ canvas.width=256;canvas.height=80;
+ const ctx=canvas.getContext('2d')!;
+ ctx.fillStyle='#19232c';ctx.fillRect(0,0,256,80);
+ ctx.strokeStyle='#677883';ctx.lineWidth=7;
+ for(let x=-80;x<256;x+=24){
+   ctx.beginPath();ctx.moveTo(x,80);ctx.lineTo(x+65,0);ctx.stroke();
+ }
+ ctx.fillStyle='#19232c';ctx.fillRect(97,3,62,74);
+ ctx.fillStyle='#fff3d8';ctx.textAlign='center';ctx.font='bold 70px sans-serif';ctx.fillText('?',128,65);
+ unknownGpuTexture=new CanvasTexture(canvas);
+ unknownGpuTexture.colorSpace=SRGBColorSpace;
+ return unknownGpuTexture;
+}
 function Frame({center,width,depth,allocated,reserved,opacity}:{center:[number,number,number];width:number;depth:number;allocated:boolean;reserved:boolean;opacity:number}){if(!allocated&&!reserved)return null;const[x,y,z]=center;return <Line points={[[x-width/2,y,z-depth/2],[x+width/2,y,z-depth/2],[x+width/2,y,z+depth/2],[x-width/2,y,z+depth/2],[x-width/2,y,z-depth/2]]} color={allocated?'#a4f1ca':'#a7bfff'} dashed={!allocated&&reserved} lineWidth={2} transparent opacity={opacity}/>;}
 function setMemoryFill(mesh:Mesh,value:number|null){
  mesh.visible=value!==null&&value>0;
@@ -88,9 +106,7 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
    return <group key={kind} name={JSON.stringify([s.cluster.id,id,kind])} userData={{nodeId:id,resource:kind}}
      position={[x,floor,z]} onClick={e=>{e.stopPropagation();onResource(kind);}}>
      {!cpu&&<mesh geometry={box} position={[0,.025,0]} scale={[width,.05,depth]}><meshStandardMaterial color={active?'#7bd3c9':'#40555e'} transparent opacity={alpha}/></mesh>}
-     {!cpu&&Array.from({length:count},(_,i)=>{
-       const lane=count>2?(i%2-.5)*.37:0;
-       const row=count>2?Math.floor(i/2):i;
+     {!cpu&&!gpu&&Array.from({length:count},(_,i)=>{
        if(memory)return <group key={i} position={[(i-(count-1)/2)*.49,.06,0]} scale={[1,height,1]}>
          <mesh geometry={cylinder} position={[0,.55,0]} scale={[.21,1.08,.21]}><meshStandardMaterial color="#b79ae9" wireframe={fill===null} transparent opacity={.34*alpha} depthWrite={false}/></mesh>
          {fill!==null&&<mesh geometry={cylinder} name="ram-used-fill" ref={mesh=>{
@@ -99,9 +115,16 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
          }}><meshStandardMaterial color="#a775e8" transparent opacity={alpha}/></mesh>}
          {[.045,1.09].map(y=><mesh key={y} geometry={cylinder} position={[0,y,0]} scale={[.23,.08,.23]}><meshStandardMaterial color="#ac9cc4" transparent opacity={alpha}/></mesh>)}
        </group>;
-       if(gpu)return <mesh key={i} position={[lane,.055,count===1?0:.39-row*.65]} scale={[1,height,1]} geometry={cassette}>{coating}</mesh>;
+
        return <mesh key={i} position={[width*((i+.5)/count-.5),.05+.16*height,0]} scale={[width*.82/count,.32*height,.26]} geometry={box}><meshStandardMaterial color="#9fbca3" transparent opacity={alpha}/></mesh>;
      })}
+     {gpu&&<group name="gpu-rack" scale={[1,height,1]}>
+       <mesh geometry={gpuRack(n.gpus)}>{coating}</mesh>
+       <mesh name="gpu-usage-unknown" position={[0,.385,.56]} rotation={[-Math.PI/2+.24,0,0]}>
+         <planeGeometry args={[.58,.18]}/>
+         <meshBasicMaterial map={gpuUnknownPlaque()} transparent={alpha<1} opacity={alpha}/>
+       </mesh>
+     </group>}
      {cpu&&<group name="cpu-allocation-disc" scale={[radius,.78+.26*height,radius]}>
        {(active||r.cpu.allocated>0||r.cpu.reserved)&&<Line points={rimPoints}
          color={active?'#e2fffa':r.cpu.allocated>0?'#a4f1ca':'#a7bfff'}

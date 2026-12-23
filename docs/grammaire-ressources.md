@@ -12,7 +12,7 @@ Le type du nœud vient du champ `kind`. La valeur `access` désigne le serveur d
 
 Pour chaque famille et unité, le maximum provient de tous les nœuds de calcul du cluster chargé. La référence basse est la plus petite capacité positive observée, abaissée au besoin à 16 CPU, 64 Gio ou 1 GPU. Les autres familles prennent leur minimum positif comme référence.
 
-Le rapport entre capacité et référence est exprimé en doublements et normalisé par l’étendue, avec une étendue minimale de trois doublements. Pour la RAM et les GPU, le nombre de modules progresse de un à quatre et leur hauteur varie continûment. Une quantité identique d’une même ressource a la même représentation dans ce périmètre. Le zoom, l’activité et la sélection de partition conservent cette échelle. Charger un autre cluster recalcule l’échelle : les valeurs numériques permettent la comparaison entre vues indépendantes.
+Le rapport entre capacité et référence est exprimé en doublements et normalisé par l’étendue, avec une étendue minimale de trois doublements. Pour la RAM, le nombre de modules progresse de un à quatre et leur hauteur varie continûment. Une quantité identique d’une même ressource a la même représentation dans ce périmètre. Le zoom, l’activité et la sélection de partition conservent cette échelle. Charger un autre cluster recalcule l’échelle : les valeurs numériques permettent la comparaison entre vues indépendantes.
 
 ## Allocation versus mesure
 
@@ -20,7 +20,7 @@ Le diamètre de la turbine augmente avec la capacité CPU selon la même échell
 
 La turbine tourne selon `usage` CPU connue et fraîche. Trois petits volumes de vapeur au maximum apparaissent en détail proche pour une mesure CPU positive ; c’est une métaphore informatique sans mesure d’énergie ou d’émission réelle. Le remplissage des silos représente `memoryUsed / memory`, mesure globale au nœud en Gio, distincte de la mémoire allouée et non attribuable à un job seul. Une faible mémoire système de fond peut être mesurée sur un nœud sans job. Les secteurs CPU et les silos RAM rejoignent progressivement chaque nouvelle valeur en simulation. Les nombres du panneau restent ceux du dernier relevé ; le mouvement réduit, la relecture et les mesures inconnues ne sont pas interpolés.
 
-La simulation ne fournit aucune mesure GPU : cœur et bandes restent **neutres fixes**, sans animation attribuée à une utilisation inventée. L’allocation GPU reste connue et peut être signalée par son contour.
+Le rack cuivré montre une cassette par GPU jusqu’à huit, puis regroupe les cartes en huit rangées. Sa plaque hachurée porte un point d’interrogation. La simulation ne fournit aucune mesure GPU : cœur et bandes restent **neutres fixes**, sans animation attribuée à une utilisation inventée. L’allocation GPU reste connue et peut être signalée par son contour.
 
 `null` ou mémoire absente : état inconnu, hachure/fil de fer et `?` dans les détails ; jamais réservoir vide ou turbine « inactive donc zéro » sans indication. Un zéro connu reste une mesure nulle. Sur maintenance/inval/down/non réponse, aucun mouvement d’activité. Données périmées : les effets s’arrêtent, le dernier remplissage connu reste visible sous avertissement.
 
