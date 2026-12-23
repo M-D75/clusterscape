@@ -1,5 +1,5 @@
 import {BuildingDetail} from './CampusDetails';
-import {cpuFaceRadius,cpuCapacityRim,serviceSpine,turbineHousing,turbineBlades,gpuRack} from './ComputeArchitecture';
+import {cpuFaceRadius,cpuCapacityRim,serviceSpine,turbineHousing,turbineBlades,gpuRack,ssdDrawer} from './ComputeArchitecture';
 import {useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Line} from '@react-three/drei';
@@ -13,10 +13,10 @@ const rimPoints=Array.from({length:65},(_,i):[number,number,number]=>{
  const angle=i*Math.PI/32;
  return [1.14*Math.cos(angle),.07,1.14*Math.sin(angle)];
 });
-// The feed supplies no GPU activity sample. Keep the plaque distinct from a measured zero.
-let unknownGpuTexture:CanvasTexture|undefined;
-function gpuUnknownPlaque(){
- if(unknownGpuTexture)return unknownGpuTexture;
+// Shared hatch and question mark for an installed resource with missing telemetry.
+let unknownTexture:CanvasTexture|undefined;
+function unknownPlaque(){
+ if(unknownTexture)return unknownTexture;
  const canvas=document.createElement('canvas');
  canvas.width=256;canvas.height=80;
  const ctx=canvas.getContext('2d')!;
@@ -27,9 +27,9 @@ function gpuUnknownPlaque(){
  }
  ctx.fillStyle='#19232c';ctx.fillRect(97,3,62,74);
  ctx.fillStyle='#fff3d8';ctx.textAlign='center';ctx.font='bold 70px sans-serif';ctx.fillText('?',128,65);
- unknownGpuTexture=new CanvasTexture(canvas);
- unknownGpuTexture.colorSpace=SRGBColorSpace;
- return unknownGpuTexture;
+ unknownTexture=new CanvasTexture(canvas);
+ unknownTexture.colorSpace=SRGBColorSpace;
+ return unknownTexture;
 }
 function Frame({center,width,depth,allocated,reserved,opacity}:{center:[number,number,number];width:number;depth:number;allocated:boolean;reserved:boolean;opacity:number}){if(!allocated&&!reserved)return null;const[x,y,z]=center;return <Line points={[[x-width/2,y,z-depth/2],[x+width/2,y,z-depth/2],[x+width/2,y,z+depth/2],[x-width/2,y,z+depth/2],[x-width/2,y,z-depth/2]]} color={allocated?'#a4f1ca':'#a7bfff'} dashed={!allocated&&reserved} lineWidth={2} transparent opacity={opacity}/>;}
 function setMemoryFill(mesh:Mesh,value:number|null){
@@ -94,19 +94,32 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
    const active=kind===highlight || selected&&kind===selectedResource;
    const alpha=opacity*(highlight&&!active?.28:1);
    const coating=<meshStandardMaterial vertexColors transparent={alpha<1} opacity={alpha} emissive={active?'#274655':'black'}/>;
-   const cpu=kind==='cpu',memory=kind==='memory',gpu=kind==='gpu';
+   const cpu=kind==='cpu',memory=kind==='memory',gpu=kind==='gpu',storage=kind==='storage';
+   const drawers=storage?Math.min(4,Math.ceil(resource.value)):0;
    const reading=cpu?r.cpu:memory?r.memory:gpu?r.gpu:null;
-   const extra=installed.filter(v=>!['cpu','memory','gpu'].includes(v.key));
+   const extra=installed.filter(v=>!['cpu','memory','gpu','storage'].includes(v.key));
    const radius=.62+.22*(height-.68)/.95;
-   const x=cpu?(n.gpus>0?-.31:0):gpu?.91:memory?0:((extra.indexOf(resource)+.5)/extra.length-.5)*.85;
-   const z=memory?-.84:cpu||gpu?.14:1.04;
-   const width=memory?count*.49:cpu?2*radius:gpu?.67:.80/extra.length;
-   const depth=memory?.53:cpu?2*radius:gpu?1.38:.18;
-   const floor=cpu||gpu||memory?.1:.25;
+   const x=storage?-.34:cpu?(n.gpus>0?-.31:0):gpu?.91:memory?0:(n.localStorage?.capacityGiB? .80:0)+((extra.indexOf(resource)+.5)/extra.length-.5)*.85;
+   const z=storage?1.09:memory?-.84:cpu||gpu?.14:1.04;
+   const width=storage?drawers*.42:memory?count*.49:cpu?2*radius:gpu?.67:.80/extra.length;
+   const depth=storage?.42:memory?.53:cpu?2*radius:gpu?1.38:.18;
+   const floor=storage?.25:cpu||gpu||memory?.1:.25;
    return <group key={kind} name={JSON.stringify([s.cluster.id,id,kind])} userData={{nodeId:id,resource:kind}}
      position={[x,floor,z]} onClick={e=>{e.stopPropagation();onResource(kind);}}>
      {!cpu&&<mesh geometry={box} position={[0,.025,0]} scale={[width,.05,depth]}><meshStandardMaterial color={active?'#7bd3c9':'#40555e'} transparent opacity={alpha}/></mesh>}
-     {!cpu&&!gpu&&Array.from({length:count},(_,i)=>{
+     {storage&&n.localStorage&&Array.from({length:drawers},(_,i)=>{
+       const used=n.localStorage!.usedGiB;
+       const share=used===null?null:Math.max(0,Math.min(1,used/n.localStorage!.capacityGiB*drawers-i));
+       return <group key={i} name="ssd-drawer" position={[(i-(drawers-1)/2)*.42,.03,0]}>
+         <mesh geometry={ssdDrawer}>{coating}</mesh>
+         {share===null?<mesh name="ssd-unknown" position={[0,.164,-.015]} rotation={[-Math.PI/2,0,0]}>
+           <planeGeometry args={[.34,.29]}/><meshBasicMaterial map={unknownPlaque()} transparent={alpha<1} opacity={alpha}/>
+         </mesh>:share>0&&<mesh name="ssd-used" geometry={box} position={[(share-1)*.17,.165,-.015]} scale={[.34*share,.012,.29]}>
+           <meshBasicMaterial color="#6ee3db" transparent={alpha<1} opacity={alpha}/>
+         </mesh>}
+       </group>;
+     })}
+     {!cpu&&!gpu&&!storage&&Array.from({length:count},(_,i)=>{
        if(memory)return <group key={i} position={[(i-(count-1)/2)*.49,.06,0]} scale={[1,height,1]}>
          <mesh geometry={cylinder} position={[0,.55,0]} scale={[.21,1.08,.21]}><meshStandardMaterial color="#b79ae9" wireframe={fill===null} transparent opacity={.34*alpha} depthWrite={false}/></mesh>
          {fill!==null&&<mesh geometry={cylinder} name="ram-used-fill" ref={mesh=>{
@@ -122,7 +135,7 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
        <mesh geometry={gpuRack(n.gpus)}>{coating}</mesh>
        <mesh name="gpu-usage-unknown" position={[0,.385,.56]} rotation={[-Math.PI/2+.24,0,0]}>
          <planeGeometry args={[.58,.18]}/>
-         <meshBasicMaterial map={gpuUnknownPlaque()} transparent={alpha<1} opacity={alpha}/>
+         <meshBasicMaterial map={unknownPlaque()} transparent={alpha<1} opacity={alpha}/>
        </mesh>
      </group>}
      {cpu&&<group name="cpu-allocation-disc" scale={[radius,.78+.26*height,radius]}>

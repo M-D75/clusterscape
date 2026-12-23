@@ -43,6 +43,14 @@ class Engine{
  }}
  snapshot(sequence:number):Snapshot{this.advance(sequence);const s=structuredClone(this.template);s.cluster={id:'lively',name:'Profil fourni · activité vivante simulée'};s.stream.epoch=this.epoch;s.sequence=sequence;s.observedAt=new Date().toISOString();s.clock={mode:'simulated',now:date(sequence),rate:RATE,cycleSteps:PERIOD,cycleStep:sequence%PERIOD,phase:livelyPhase(sequence),windowSeconds:PERIOD*RATE};s.topology.users=Array.from({length:100},(_,i)=>`chercheur-${String(i+1).padStart(3,'0')}`);s.state.jobs=this.work.map(w=>structuredClone(w.job));s.state.reservations=[];
   for(const n of s.state.nodes){if(n.status==='invalid'||n.status==='down'){n.usage=null;n.memoryUsed=null;continue;}const active=this.work.filter(w=>w.job.status==='running').flatMap(w=>w.job.allocations.filter(a=>a.nodeId===n.id).map(a=>({a,w})));n.usage=n.id==='node0'&&sequence%PERIOD>=28&&sequence%PERIOD<31?null:Math.min(100,Math.round(active.reduce((v,{a,w})=>v+a.cpus*w.cpu,0)/n.cpus*100));n.memoryUsed=Math.min(n.memory,Math.round(active.reduce((v,{a,w})=>v+a.memory*w.ram,0)*10)/10);}
+  // Local disk occupancy is synthetic and independent of scheduler allocations.
+  for(const [i,n] of s.state.nodes.entries()){
+    if(n.kind==='access')continue;
+    const capacityGiB=i%4===2?4096:2048;
+    const phase=(Math.floor(sequence/12)+i)%8;
+    const usedGiB=capacityGiB*[0,.5,.75,1,.875,.625,.375,.125][phase];
+    n.localStorage={capacityGiB,usedGiB:n.status!=='ready'||n.responding===false||i%8===3?null:usedGiB};
+  }
   return s;
  }
 }

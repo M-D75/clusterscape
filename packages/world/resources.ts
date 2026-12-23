@@ -12,6 +12,7 @@ export function installedResources(n:ComputeNode) {
     {key:'cpu',name:'CPU',unit:'CPU',value:n.cpus,reference:16},
     {key:'memory',name:'RAM',unit:'Gio',value:n.memory,reference:64},
     {key:'gpu',name:'GPU',unit:'GPU',value:n.gpus,reference:1},
+    {key:'storage',name:'SSD local',unit:'Tio',value:(n.localStorage?.capacityGiB??0)/1024,reference:1},
     ...(n.extraResources??[]).map(r=>({key:JSON.stringify([r.type,r.unit]),name:r.type,unit:r.unit,value:r.capacity,reference:r.capacity}))
   ].filter(r=>r.value>0);
 }

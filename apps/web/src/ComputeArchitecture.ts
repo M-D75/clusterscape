@@ -76,3 +76,12 @@ export function gpuRack(capacity:number){
   gpuRacks.set(slots,geometry);
   return geometry;
 }
+
+// A brushed-metal sled with a recessed display and an ivory pull handle.
+export const ssdDrawer=paintedGeometry([
+  box(0,.085,0,.39,.13,.36,'#9babb0'),
+  box(0,.154,-.015,.34,.014,.29,'#25323a'),
+  box(0,.082,.182,.25,.055,.015,dark),
+  ...[-1,1].map(side=>box(side*.094,.071,.203,.027,.035,.048,ivory)),
+  box(0,.071,.227,.21,.035,.024,ivory)
+]);

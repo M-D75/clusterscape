@@ -24,7 +24,8 @@ export function ResourceInspection({snapshot,node,kind,ranges,onChange}:{
       {kind==='gpu'&&<p><strong>{readings.gpu.allocated} / {node.gpus} GPU alloués</strong> · {(100*readings.gpu.allocated/node.gpus).toLocaleString('fr-FR',{maximumFractionDigits:1})} %
         {readings.gpu.reserved?' · Réservation associée':''}{node.gpus>8?' · Cartes regroupées en 8 rangées':''}</p>}
       {reading&&kind!=='cpu'&&kind!=='gpu'&&<p>Allocation : {reading.allocated.toLocaleString('fr-FR')} {item.unit}{reading.reserved?' · Réservation associée':''}</p>}
-      <p>Utilisation : {kind==='cpu'&&readings.cpu.usage!==null?readings.cpu.usage+' %':kind==='memory'&&readings.memory.used!==null?readings.memory.used.toLocaleString('fr-FR')+' Gio':'mesure indisponible'}</p>
+      {kind==='storage'&&node.localStorage?<p>{node.localStorage.usedGiB===null?'Occupation inconnue':
+        `${node.localStorage.usedGiB.toLocaleString('fr-FR')} Gio occupés sur ${node.localStorage.capacityGiB.toLocaleString('fr-FR')} Gio · ${(100*node.localStorage.usedGiB/node.localStorage.capacityGiB).toLocaleString('fr-FR',{maximumFractionDigits:1})} % · ${(node.localStorage.capacityGiB-node.localStorage.usedGiB).toLocaleString('fr-FR')} Gio libres`}</p>:<p>Utilisation : {kind==='cpu'&&readings.cpu.usage!==null?readings.cpu.usage+' %':kind==='memory'&&readings.memory.used!==null?readings.memory.used.toLocaleString('fr-FR')+' Gio':'mesure indisponible'}</p>}
       <small>Capacités installées sur ce cluster : {range.min.toLocaleString('fr-FR')} à {range.max.toLocaleString('fr-FR')} {item.unit} par nœud équipé.</small>
     </article>}
   </section>;
