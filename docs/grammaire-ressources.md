@@ -28,6 +28,6 @@ Le rack cuivré montre une cassette par GPU jusqu’à huit, puis regroupe les c
 
 Les capacités restent visibles au dézoom. Les géométries de façade, turbine et cassette sont partagées. Les effets CPU détaillés apparaissent en vue rapprochée et respectent le mouvement réduit.
 
-## Tiroirs SSD locaux
+## Plateaux SSD locaux
 
-Le profil vivant simule une capacité et une occupation locales en Gio, indépendantes des allocations des jobs. Les sources sans inventaire SSD omettent les tiroirs. Chaque façade présente jusqu’à quatre tiroirs de capacité égale ; dans les exemples de 2 et 4 Tio, chacun représente 1 Tio. La surface turquoise montre la fraction occupée, y compris un tiroir partiellement rempli. Une occupation inconnue conserve la silhouette et affiche des hachures. La fiche donne la capacité, l’occupation et l’espace libre.
+Le profil vivant simule une capacité et une occupation locales en Gio, indépendantes des allocations des jobs. Les sources sans inventaire SSD omettent la pile. Chaque axe porte jusqu’à quatre plateaux de capacité égale ; dans les exemples de 2 et 4 Tio, chacun représente 1 Tio. Le volume turquoise monte depuis la base. Chaque étage se remplit en hauteur avant le suivant et se vide dans l’ordre inverse. Une occupation inconnue conserve la silhouette et affiche des hachures. La fiche donne la capacité, l’occupation et l’espace libre.

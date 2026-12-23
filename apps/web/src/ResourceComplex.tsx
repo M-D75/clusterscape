@@ -1,5 +1,5 @@
 import {BuildingDetail} from './CampusDetails';
-import {cpuFaceRadius,cpuCapacityRim,serviceSpine,turbineHousing,turbineBlades,gpuRack,ssdDrawer} from './ComputeArchitecture';
+import {cpuFaceRadius,cpuCapacityRim,serviceSpine,turbineHousing,turbineBlades,gpuRack,storagePlatter,detailedStoragePlatter,storageFoot} from './ComputeArchitecture';
 import {useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Line} from '@react-three/drei';
@@ -8,6 +8,13 @@ import {advanceResourceFill,resourceFill} from './resource-fill';
 import type {Snapshot} from '../../../packages/contracts';
 import {installedResources,visualCapacity,resourceReading,measuredRatio,cpuMotion,type CapacityRange} from '../../../packages/world/resources';
 const box=new BoxGeometry(1,1,1), cylinder=new CylinderGeometry(1,1,1,16);
+// Geometry origin at the lower face: scaling Y raises only the fill surface.
+const storageVolume=new CylinderGeometry(.34,.34,.145,32).translate(0,.0725,0);
+function setStorageFill(mesh:Mesh,ratio:number|null,level:number,count:number){
+ const height=Math.max(0,Math.min(1,(ratio??0)*count-level));
+ mesh.visible=height>0;
+ mesh.scale.y=height;
+}
 const discBounds=new Sphere(new Vector3(),cpuFaceRadius);
 const rimPoints=Array.from({length:65},(_,i):[number,number,number]=>{
  const angle=i*Math.PI/32;
@@ -51,8 +58,8 @@ function setCpuFill(mesh:Mesh,value:number|null){
  }
  positions.needsUpdate=true;
 }
-export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,onSelect,onResource,ranges,highlight,selectedResource}:{
- s:Snapshot;id:string;detail:number;dim:boolean;selected:boolean;stale:boolean;reducedMotion:boolean;
+export function ResourceComplex({s,id,detail,detailed,dim,selected,stale,reducedMotion,onSelect,onResource,ranges,highlight,selectedResource}:{
+ s:Snapshot;id:string;detail:number;detailed:boolean;dim:boolean;selected:boolean;stale:boolean;reducedMotion:boolean;
  onSelect:()=>void;onResource:(kind:string)=>void;ranges:Map<string,CapacityRange>;highlight:string;selectedResource:string|null
 }){
  const n=s.state.nodes.find(n=>n.id===id)!;
@@ -63,6 +70,10 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
  const opacity=dim?.16:1;
  const cpuShare=measuredRatio(r.cpu.allocated,r.cpu.capacity);
  const fill=measuredRatio(r.memory.used,r.memory.capacity);
+ const storageRatio=measuredRatio(n.localStorage?.usedGiB,n.localStorage?.capacityGiB??0);
+ const platters=Math.min(4,Math.ceil((n.localStorage?.capacityGiB??0)/1024));
+ const storageVisual=useRef(resourceFill(storageRatio));
+ const storageLevels=useRef<(Mesh|null)[]>([]);
  const cpuVisual=useRef(resourceFill(cpuShare));
  const memoryVisual=useRef(resourceFill(fill));
  const cpuCap=useRef<Mesh|null>(null);
@@ -77,6 +88,9 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
    }
    if(advanceResourceFill(memoryVisual.current,fill,fillDelta,immediate)) {
      for(const mesh of memoryColumns.current) if(mesh)setMemoryFill(mesh,memoryVisual.current.value);
+   }
+   if(advanceResourceFill(storageVisual.current,storageRatio,fillDelta,immediate)){
+     storageLevels.current.forEach((mesh,i)=>{if(mesh)setStorageFill(mesh,storageVisual.current.value,i,platters);});
    }
    if(motion<=0||detail<=0)return;
    phase.current+=Math.min(.05,delta)*motion;
@@ -95,27 +109,28 @@ export function ResourceComplex({s,id,detail,dim,selected,stale,reducedMotion,on
    const alpha=opacity*(highlight&&!active?.28:1);
    const coating=<meshStandardMaterial vertexColors transparent={alpha<1} opacity={alpha} emissive={active?'#274655':'black'}/>;
    const cpu=kind==='cpu',memory=kind==='memory',gpu=kind==='gpu',storage=kind==='storage';
-   const drawers=storage?Math.min(4,Math.ceil(resource.value)):0;
    const reading=cpu?r.cpu:memory?r.memory:gpu?r.gpu:null;
    const extra=installed.filter(v=>!['cpu','memory','gpu','storage'].includes(v.key));
    const radius=.62+.22*(height-.68)/.95;
-   const x=storage?-.34:cpu?(n.gpus>0?-.31:0):gpu?.91:memory?0:(n.localStorage?.capacityGiB? .80:0)+((extra.indexOf(resource)+.5)/extra.length-.5)*.85;
-   const z=storage?1.09:memory?-.84:cpu||gpu?.14:1.04;
-   const width=storage?drawers*.42:memory?count*.49:cpu?2*radius:gpu?.67:.80/extra.length;
-   const depth=storage?.42:memory?.53:cpu?2*radius:gpu?1.38:.18;
-   const floor=storage?.25:cpu||gpu||memory?.1:.25;
+   const x=storage?-.91:cpu?(n.gpus>0?-.31:0):gpu?.91:memory?0:(n.localStorage?.capacityGiB? .80:0)+((extra.indexOf(resource)+.5)/extra.length-.5)*.85;
+   const z=storage?.94:memory?-.84:cpu||gpu?.14:1.04;
+   const width=storage?.72:memory?count*.49:cpu?2*radius:gpu?.67:.80/extra.length;
+   const depth=storage?.72:memory?.53:cpu?2*radius:gpu?1.38:.18;
+   const floor=storage?.10:cpu||gpu||memory?.1:.25;
    return <group key={kind} name={JSON.stringify([s.cluster.id,id,kind])} userData={{nodeId:id,resource:kind}}
      position={[x,floor,z]} onClick={e=>{e.stopPropagation();onResource(kind);}}>
-     {!cpu&&<mesh geometry={box} position={[0,.025,0]} scale={[width,.05,depth]}><meshStandardMaterial color={active?'#7bd3c9':'#40555e'} transparent opacity={alpha}/></mesh>}
-     {storage&&n.localStorage&&Array.from({length:drawers},(_,i)=>{
-       const used=n.localStorage!.usedGiB;
-       const share=used===null?null:Math.max(0,Math.min(1,used/n.localStorage!.capacityGiB*drawers-i));
-       return <group key={i} name="ssd-drawer" position={[(i-(drawers-1)/2)*.42,.03,0]}>
-         <mesh geometry={ssdDrawer}>{coating}</mesh>
-         {share===null?<mesh name="ssd-unknown" position={[0,.164,-.015]} rotation={[-Math.PI/2,0,0]}>
-           <planeGeometry args={[.34,.29]}/><meshBasicMaterial map={unknownPlaque()} transparent={alpha<1} opacity={alpha}/>
-         </mesh>:share>0&&<mesh name="ssd-used" geometry={box} position={[(share-1)*.17,.165,-.015]} scale={[.34*share,.012,.29]}>
-           <meshBasicMaterial color="#6ee3db" transparent={alpha<1} opacity={alpha}/>
+     {storage&&<mesh geometry={storageFoot}>{coating}</mesh>}
+     {!cpu&&!storage&&<mesh geometry={box} position={[0,.025,0]} scale={[width,.05,depth]}><meshStandardMaterial color={active?'#7bd3c9':'#40555e'} transparent opacity={alpha}/></mesh>}
+     {storage&&n.localStorage&&Array.from({length:platters},(_,i)=>{
+       return <group key={i} name="ssd-platter" position={[0,.045+i*.24,0]}>
+         <mesh name={detailed?'ssd-cover-detailed':'ssd-cover'} geometry={detailed?detailedStoragePlatter:storagePlatter}>{coating}</mesh>
+         {storageRatio===null?<mesh name="ssd-unknown" position={[0,.274,.14]} rotation={[-Math.PI/2,0,0]}>
+           <planeGeometry args={[.44,.19]}/><meshBasicMaterial map={unknownPlaque()} transparent={alpha<1} opacity={alpha}/>
+         </mesh>:<mesh name="ssd-used" geometry={storageVolume} position={[0,.09,0]} ref={mesh=>{
+           storageLevels.current[i]=mesh;
+           if(mesh)setStorageFill(mesh,reducedMotion||stale?storageRatio:storageVisual.current.value,i,platters);
+         }}>
+           <meshBasicMaterial color="#63dfcf" transparent={alpha<1} opacity={alpha}/>
          </mesh>}
        </group>;
      })}

@@ -77,11 +77,32 @@ export function gpuRack(capacity:number){
   return geometry;
 }
 
-// A brushed-metal sled with a recessed display and an ivory pull handle.
-export const ssdDrawer=paintedGeometry([
-  box(0,.085,0,.39,.13,.36,'#9babb0'),
-  box(0,.154,-.015,.34,.014,.29,'#25323a'),
-  box(0,.082,.182,.25,.055,.015,dark),
-  ...[-1,1].map(side=>box(side*.094,.071,.203,.027,.035,.048,ivory)),
-  box(0,.071,.227,.21,.035,.024,ivory)
+// A silver lip frames each level; the occupied band rises between the lips.
+function platterTier(top:number,bottom:number,height:number,y:number,color:string):Piece {
+  return [new CylinderGeometry(top,bottom,height,32).translate(0,y,0),color];
+}
+function platterParts():Piece[] {
+  return [
+    platterTier(.352,.31,.033,.059,'#b7cbd3'),
+    platterTier(.35,.352,.014,.082,'#e1e9e9'),
+    platterTier(.328,.328,.14,.16,'#95aab7'),
+    platterTier(.335,.348,.016,.24,'#c7d7da'),
+    platterTier(.298,.335,.015,.255,'#d9e3df'),
+    platterTier(.054,.065,.27,.156,'#819ca8')
+  ];
+}
+export const storagePlatter=paintedGeometry(platterParts());
+export const detailedStoragePlatter=paintedGeometry([
+  ...platterParts(),
+  // Two fine concentric tracks, a keyed hub, and three fasteners on the cover.
+  ...[.145,.257].map((r):Piece=>[
+    new TorusGeometry(r,.004,5,40).rotateX(-Math.PI/2).translate(0,.264,0),'#798f9a']),
+  platterTier(.093,.108,.024,.274,'#c69c70'),
+  platterTier(.059,.073,.018,.295,'#e0c49d'),
+  ...[0,1,2].map((i):Piece=>[
+    new CylinderGeometry(.014,.019,.012,6).translate(0,.269,.213).rotateY(2*Math.PI*i/3),'#647b87'])
+]);
+export const storageFoot=paintedGeometry([
+  platterTier(.36,.385,.042,.024,'#8fa6b0'),
+  platterTier(.31,.36,.025,.057,'#c6d6d7')
 ]);
