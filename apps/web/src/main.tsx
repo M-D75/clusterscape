@@ -1,3 +1,5 @@
+import {PartitionResourceCard} from './PartitionBeacon';
+import {partitionResources,type PartitionTotals,type MapMetric} from '../../../packages/world/partition-resources';
 import {SourceHeader} from './SourceHeader';
 import {DisplayOptions, MapToolbar, ScopeLegend, SimulationActions, SimulationStatus, Telemetry} from './MapControls';
 import {QueueTrends} from './QueueTrends';
@@ -36,6 +38,10 @@ class RenderGuard extends React.Component<{children:React.ReactNode},{failed:boo
 function Timeline({s,onFocus,partition}:{s:Snapshot,partition:string,onFocus:(id:string)=>void}){const now=Date.parse(s.clock.now);const window=s.clock.windowSeconds??60;const steps=s.clock.cycleSteps??30;const start=now-(s.clock.cycleStep??s.sequence%steps)*window*1000/steps;const scale=window*10;const pos=(v:string)=>(Date.parse(v)-start)/scale;return <div className="timeline" aria-label="Frise des réservations"><div className="timeline-title">CRÉNEAUX · {partition==='all'?'cluster':s.topology.partitions.find(p=>p.id===partition)?.name} · simulé <span>{new Date(now).toLocaleTimeString('fr-FR',{timeZone:'UTC'})} UTC</span></div><div className="timeline-track"><div className="time-cursor" style={{left:`${(now-start)/scale}%`}}><span>maintenant</span></div>{scopeReservations(s,partition).map(r=><button key={r.id} className={`time-slot ${r.status}`} style={{left:`${pos(r.startsAt)}%`,width:`${pos(r.endsAt)-pos(r.startsAt)}%`}} onClick={()=>onFocus(r.jobId)} aria-label={`${r.jobId} créneau ${r.status==='planned'?'futur':r.status==='active'?'actif':'terminé'}`} title="Sélectionner le créneau et ses détails">{r.jobId}</button>)}</div>{!scopeReservations(s,partition).length&&<span className="timeline-empty">Aucun créneau dans ce périmètre</span>}<div className="timeline-ticks">{[0,.25,.5,.75,1].map(f=><span key={f}>{window>60?`${window*f/60} min`:`${window*f} s`}</span>)}</div></div>}
 function Simulator({active,onSlurm}:{active:boolean;onSlurm:()=>void}) { const [user,setUser]=useState(''); const [frameUser,setFrameUser]=useState(false); const [key, setKey] = useState('lively'); const [status, setStatus] = useState('Connexion'); const session=useSessionReplay(key,setStatus,active);const s=session.snapshot;
  const ranges=React.useMemo(()=>capacityRanges(s?[s]:[]),[s]);
+ const [metric,setMetric]=useState<MapMetric>('cpu');
+ const [inspected,setInspected]=useState<string|null>(null);
+ const partitionTotals=React.useMemo(()=>s?partitionResources(s):new Map<string,PartitionTotals>(),[s]);
+ const inspectPartition=(id:string)=>{setInspected(id);openPanel('Partitions');revealPanelItem('resource-card-title',true);};
  const [highlight,setHighlight]=useState('');
  const [equipment,setEquipment]=useState<{nodeId:string;kind:string}|null>(null);
  const activity=usePartitionActivity(s);
@@ -90,7 +96,7 @@ function Simulator({active,onSlurm}:{active:boolean;onSlurm:()=>void}) { const [
    setFrameUser(false);
    setUser(id);
  }
- const choosePartition=(id:string)=>{setFrameUser(false);setWaitingPartition(null);setSelection(old=>({...old,nodeId:null}));setPartition(id);setView(v=>({level:id==='all'?0:1,revision:v.revision+1}));};
+ const choosePartition=(id:string,level=id==='all'?0:1)=>{setInspected(id==='all'?null:id);setFrameUser(false);setWaitingPartition(null);setSelection(old=>({...old,nodeId:null}));setPartition(id);setView(v=>({level,revision:v.revision+1}));};
   const [now, setNow] = useState(Date.now()); const [waitingPartition,setWaitingPartition]=useState<string|null>(null);const[showUserRelations,setShowUserRelations]=useState(false);const [selection,setSelection]=useState(emptySelection);const selected=selection.nodeId;const focus=selection.jobId;const[followRevision,setFollowRevision]=useState(0);const[tracked,setTracked]=useState<JobFollow|null>(null);
  const currentTrack=React.useMemo(()=>s?followJob(tracked,s,focus,followRevision):null,
    [tracked,s,focus,followRevision]);
@@ -114,7 +120,7 @@ function Simulator({active,onSlurm}:{active:boolean;onSlurm:()=>void}) { const [
    setWaitingPartition(null);
    setShowUserRelations(false);
    setSelection(emptySelection);
-   setPartition('all');
+   setInspected(null);setPartition('all');
    setUser('');
    setFrameUser(false);
    setDisplayOpen(false);
@@ -159,6 +165,7 @@ function Simulator({active,onSlurm}:{active:boolean;onSlurm:()=>void}) { const [
  const jobs=node?s!.state.jobs.filter(j=>j.allocations.some(a=>a.nodeId===node.id)):[];
 
  function clearSelection() {
+   setInspected(null);
    if(partition!=='all'||frameUser)setView(v=>({level:0,revision:v.revision+1}));
    setEquipment(null);
    setUser('');
@@ -278,7 +285,7 @@ function Simulator({active,onSlurm}:{active:boolean;onSlurm:()=>void}) { const [
      <SimulationActions profile={key} onProfile={setKey} session={session} onJobs={showJobs} onDemo={showDemo} onResume={resume}/>
      {stale&&<div className="stale-note" role="status">Dernier relevé conservé · effets figés en attendant le prochain relevé.</div>}
      <Telemetry summary={summary} accounts={accounts}/>
-     <MapToolbar snapshot={s} partition={partition} onPartition={choosePartition} level={level}
+     <MapToolbar metric={metric} onMetric={setMetric} snapshot={s} partition={partition} onPartition={choosePartition} level={level}
        onLevel={frameMap} expanded={displayOpen} onDisplay={toggleDisplay}/>
  {journey&&s?<JobJourney snapshot={s} journey={journey} stale={stale} onFrame={()=>{
    setFrameUser(false);
@@ -307,7 +314,7 @@ function Simulator({active,onSlurm}:{active:boolean;onSlurm:()=>void}) { const [
    openPanel(panel);
    revealPanelItem('explorer-heading',true);
  }}>Aller à l’explorateur</button>
- </div>{!s&&<div className="loading-message" role="status"><h2>{status==='Message invalide rejeté'?'Flux incompatible ou incohérent':'En attente du simulateur'}</h2><p>{status==='Message invalide rejeté'?'Le contrat v3 est requis. Le dernier message a été rejeté.':'Connexion automatique au serveur local. Le paysage apparaîtra dès le premier état valide.'}</p></div>}{active&&s && <RenderGuard><div className="canvas-interaction" onPointerDownCapture={e=>{plainClick.current=false;if(e.target instanceof HTMLCanvasElement)gesture.current.begin(e.clientX,e.clientY,e.pointerId,e.button);}} onPointerMoveCapture={e=>gesture.current.move(e.clientX,e.clientY,e.pointerId)} onPointerUpCapture={e=>{plainClick.current=gesture.current.end(e.clientX,e.clientY,e.pointerId);}} onPointerCancel={()=>{gesture.current.cancel();plainClick.current=false;}}><Canvas dpr={detailed?[1,1.75]:1} onPointerMissed={e=>{if(e.type==='click'&&plainClick.current)clearSelection();}} camera={{ position: [19, 23, 25], fov: 42 }}><World detailed={detailed} onResource={selectResource} ranges={ranges} highlight={ranges.has(highlight)?highlight:''} selectedResource={equipment?.nodeId===selected?equipment.kind:null} landscaping={landscaping} droneMode={droneMode} user={user} frameUser={frameUser} onWaiting={openWaiting} waitingPartition={waitingPartition} showUserRelations={showUserRelations} onAgentFocus={id=>{if(liveFocus===id)stopFollow();else onJobFocus(id);}} s={s} selected={selected} setSelected={selectNode} clearSelection={clearSelection} isPlainClick={()=>plainClick.current} partition={partition} replaying={session.replaying} stale={stale} onLevel={setLevel} onJobFocus={onJobFocus} focusedJobId={liveFocus} onPartition={id=>{setFrameUser(false);setWaitingPartition(null);const next=partitionFocus({partition,...selection},id);setPartition(next.partition);setSelection({nodeId:next.nodeId,jobId:next.jobId});if(next.partition!=='all')setView(v=>({level:1,revision:v.revision+1}));}} view={view}/></Canvas></div></RenderGuard>}<div className="map-caption"><span><i/> {journey?'Trajet schématique du job suivi':dronesVisible(droneMode,level)?(user?'Drones du compte '+user:'1 drone par compte en calcul et par partition'):droneMode==='off'?'Drones masqués':'Drones masqués au zoom nœuds'}</span><span>Glisser pour pivoter · <span className="mouse-zoom">Pointer puis zoomer à la molette</span><span className="touch-zoom">Pincer pour zoomer</span></span></div>
+ </div>{!s&&<div className="loading-message" role="status"><h2>{status==='Message invalide rejeté'?'Flux incompatible ou incohérent':'En attente du simulateur'}</h2><p>{status==='Message invalide rejeté'?'Le contrat v3 est requis. Le dernier message a été rejeté.':'Connexion automatique au serveur local. Le paysage apparaîtra dès le premier état valide.'}</p></div>}{active&&s && <RenderGuard><div className="canvas-interaction" onPointerDownCapture={e=>{plainClick.current=false;if(e.target instanceof HTMLCanvasElement)gesture.current.begin(e.clientX,e.clientY,e.pointerId,e.button);}} onPointerMoveCapture={e=>gesture.current.move(e.clientX,e.clientY,e.pointerId)} onPointerUpCapture={e=>{plainClick.current=gesture.current.end(e.clientX,e.clientY,e.pointerId);}} onPointerCancel={()=>{gesture.current.cancel();plainClick.current=false;}}><Canvas dpr={detailed?[1,1.75]:1} onPointerMissed={e=>{if(e.type==='click'&&plainClick.current)clearSelection();}} camera={{ position: [19, 23, 25], fov: 42 }}><World metric={metric} totals={partitionTotals} inspected={inspected} onInspect={inspectPartition} detailed={detailed} onResource={selectResource} ranges={ranges} highlight={ranges.has(highlight)?highlight:''} selectedResource={equipment?.nodeId===selected?equipment.kind:null} landscaping={landscaping} droneMode={droneMode} user={user} frameUser={frameUser} onWaiting={openWaiting} waitingPartition={waitingPartition} showUserRelations={showUserRelations} onAgentFocus={id=>{if(liveFocus===id)stopFollow();else onJobFocus(id);}} s={s} selected={selected} setSelected={selectNode} clearSelection={clearSelection} isPlainClick={()=>plainClick.current} partition={partition} replaying={session.replaying} stale={stale} onLevel={setLevel} onJobFocus={onJobFocus} focusedJobId={liveFocus} onPartition={id=>{setFrameUser(false);setWaitingPartition(null);const next=partitionFocus({partition,...selection},id);setPartition(next.partition);setSelection({nodeId:next.nodeId,jobId:next.jobId});if(next.partition!=='all')setView(v=>({level:1,revision:v.revision+1}));}} view={view}/></Canvas></div></RenderGuard>}<div className="map-caption"><span><i/> {journey?'Trajet schématique du job suivi':dronesVisible(droneMode,level)?(user?'Drones du compte '+user:'1 drone par compte en calcul et par partition'):droneMode==='off'?'Drones masqués':'Drones masqués au zoom nœuds'}</span><span>Glisser pour pivoter · <span className="mouse-zoom">Pointer puis zoomer à la molette</span><span className="touch-zoom">Pincer pour zoomer</span></span></div>
  <details className="map-drawer" id="session-history"><summary>Historique et réservations</summary>
  {s&&<Discovery snapshot={s} onInspect={onJobFocus} onWaiting={openWaiting} onStarts={()=>openJournal('starts')}/>}
  <SessionReplay key={key} session={session} onResume={resume}>
@@ -338,6 +345,9 @@ function Simulator({active,onSlurm}:{active:boolean;onSlurm:()=>void}) { const [
        (waitingPartition?'File · '+waitingPartition:'Nœuds · toutes partitions'):scope}</div>
    </div>
  {!s&&<p className="note">En attente du premier relevé simulé.</p>}
+ {panel==='Partitions'&&inspected&&partitionTotals.has(inspected)&&<PartitionResourceCard
+   name={s?.topology.partitions.find(p=>p.id===inspected)?.name??inspected} totals={partitionTotals.get(inspected)!}
+   onFrame={()=>{choosePartition(inspected,2);document.querySelector('.canvas-interaction')?.scrollIntoView({block:'nearest'});}}/>}
  {panel==='Partitions'&&s&&<PartitionActivity rows={activity} selected={partition} onSelect={choosePartition} onWaiting={openWaiting}/>}
  {panel==='Partitions'&&s&&<QueueTrends key={key} frames={session.frames} current={s} scope={partition} replaying={session.replaying} stale={stale}/>}
  <div hidden={panel!=='Inspection'}><div id="waiting-panel" tabIndex={-1}>{s&&waitingPartition&&<WaitingPanel key={key+waitingPartition} s={s} partition={waitingPartition} stale={stale} onClose={()=>{setWaitingPartition(null);revealPanelItem('inspect-node',true);}} onFollow={onJobFocus}/>}</div></div><div hidden={panel!=='Jobs'}><UserJobs key={key} s={s} onFollow={onJobFocus} focused={liveFocus} user={user} onUser={observeAccount} onFrame={()=>{

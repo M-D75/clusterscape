@@ -381,3 +381,22 @@ test('Une partition absente d’un relevé est inconnue, pas vide',()=>{
  assert.equal(row.samples[0].count,null);
  assert.equal(splitQueueSamples(row.samples)[0][0].sequence,s.sequence);
 });
+
+import {partitionResources,share} from '../world/partition-resources';
+test('Socles : capacités partagées, mesures pondérées et couverture du stockage',()=>{
+  const s=scenario('atlas',0);
+  const [a,b,c]=s.state.nodes;
+  s.state.nodes=[a,b,c];s.state.jobs=[];
+  a.partitions=['normal','short'];b.partitions=['normal'];c.partitions=['normal'];
+  a.localStorage={capacityGiB:4096,usedGiB:3072};
+  b.localStorage={capacityGiB:2048,usedGiB:null};
+  delete c.localStorage;
+  a.memory=100;a.memoryUsed=100;b.memory=300;b.memoryUsed=0;c.memoryUsed=null;
+  const rows=partitionResources(s);
+  const normal=rows.get('normal')!;
+  assert.equal(share(normal.memory),.25);
+  assert.deepEqual(normal.storage,{capacity:6,measuredCapacity:4,used:3,equipped:2,known:1,missingInventory:1});
+  assert.equal(share(normal.storage),.75);
+  assert.equal(rows.get('short')!.storage.capacity,4);
+  assert.equal(share(rows.get('long')!.storage),null);
+});

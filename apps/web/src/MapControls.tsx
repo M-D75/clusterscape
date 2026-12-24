@@ -1,3 +1,4 @@
+import {resourceTitles,type MapMetric} from '../../../packages/world/partition-resources';
 import {useEffect, useId, useState} from 'react';
 import type {Snapshot} from '../../../packages/contracts';
 import type {aggregate} from '../../../packages/cluster-model';
@@ -128,8 +129,8 @@ export function Telemetry({summary, accounts}: {
   </section>;
 }
 
-export function MapToolbar({snapshot, partition, level, onPartition, onLevel, expanded, onDisplay}: {
-  snapshot: Snapshot | null; partition: string; level: number;
+export function MapToolbar({metric,onMetric,snapshot, partition, level, onPartition, onLevel, expanded, onDisplay}: {
+  metric:MapMetric;onMetric:(value:MapMetric)=>void; snapshot: Snapshot | null; partition: string; level: number;
   onPartition: (value: string) => void; onLevel: (value: number) => void;
   expanded: boolean; onDisplay: () => void;
 }) {
@@ -140,6 +141,12 @@ export function MapToolbar({snapshot, partition, level, onPartition, onLevel, ex
         <option value="all">Cluster entier</option>
         {partition === '__access' && <option value="__access">Accès / hors partition</option>}
         {snapshot?.topology.partitions.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+    </div>
+    <div className="map-scope"><label htmlFor="map-metric">Socles</label>
+      <select id="map-metric" value={metric} disabled={!snapshot} onChange={e=>onMetric(e.target.value as MapMetric)}>
+        {Object.entries(resourceTitles).map(([id,title])=><option key={id} value={id}>{title}</option>)}
+        <option value="duration">Durée maximale</option>
       </select>
     </div>
     <div className="view-controls" role="group" aria-labelledby="camera-label">

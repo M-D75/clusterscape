@@ -274,3 +274,10 @@
   .app .replay-controls button, .app .inspect-job-node { min-height: 40px; }
   .map-waiting-summary summary { padding-block: 8px; }
 }
+
+.partition-resource-card {padding: 12px; border: 1px solid #536a73; border-radius: 8px; background: #192b34;}
+.partition-resource-card h3 {margin: 0 0 12px;}
+.partition-resource-card > div {display:grid; grid-template-columns: 1fr auto; gap:4px 8px; margin-bottom:10px;}
+.partition-resource-card progress,.partition-resource-card small {grid-column:1/-1;width:100%;}
+.partition-resource-card progress {height:6px;}
+.map-toolbar {flex-wrap:wrap;}

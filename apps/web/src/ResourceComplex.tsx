@@ -1,9 +1,10 @@
+import {unknownPlaque} from './UnknownPlaque';
 import {BuildingDetail} from './CampusDetails';
 import {cpuFaceRadius,cpuCapacityRim,serviceSpine,turbineHousing,turbineBlades,gpuRack,storagePlatter,detailedStoragePlatter,storageFoot} from './ComputeArchitecture';
 import {useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import {Line} from '@react-three/drei';
-import {CanvasTexture,SRGBColorSpace,Group,BoxGeometry,CylinderGeometry,Sphere,Vector3,type Mesh} from 'three';
+import {Group,BoxGeometry,CylinderGeometry,Sphere,Vector3,type Mesh} from 'three';
 import {advanceResourceFill,resourceFill} from './resource-fill';
 import type {Snapshot} from '../../../packages/contracts';
 import {installedResources,visualCapacity,resourceReading,measuredRatio,cpuMotion,type CapacityRange} from '../../../packages/world/resources';
@@ -20,24 +21,6 @@ const rimPoints=Array.from({length:65},(_,i):[number,number,number]=>{
  const angle=i*Math.PI/32;
  return [1.14*Math.cos(angle),.07,1.14*Math.sin(angle)];
 });
-// Shared hatch and question mark for an installed resource with missing telemetry.
-let unknownTexture:CanvasTexture|undefined;
-function unknownPlaque(){
- if(unknownTexture)return unknownTexture;
- const canvas=document.createElement('canvas');
- canvas.width=256;canvas.height=80;
- const ctx=canvas.getContext('2d')!;
- ctx.fillStyle='#19232c';ctx.fillRect(0,0,256,80);
- ctx.strokeStyle='#677883';ctx.lineWidth=7;
- for(let x=-80;x<256;x+=24){
-   ctx.beginPath();ctx.moveTo(x,80);ctx.lineTo(x+65,0);ctx.stroke();
- }
- ctx.fillStyle='#19232c';ctx.fillRect(97,3,62,74);
- ctx.fillStyle='#fff3d8';ctx.textAlign='center';ctx.font='bold 70px sans-serif';ctx.fillText('?',128,65);
- unknownTexture=new CanvasTexture(canvas);
- unknownTexture.colorSpace=SRGBColorSpace;
- return unknownTexture;
-}
 function Frame({center,width,depth,allocated,reserved,opacity}:{center:[number,number,number];width:number;depth:number;allocated:boolean;reserved:boolean;opacity:number}){if(!allocated&&!reserved)return null;const[x,y,z]=center;return <Line points={[[x-width/2,y,z-depth/2],[x+width/2,y,z-depth/2],[x+width/2,y,z+depth/2],[x-width/2,y,z+depth/2],[x-width/2,y,z-depth/2]]} color={allocated?'#a4f1ca':'#a7bfff'} dashed={!allocated&&reserved} lineWidth={2} transparent opacity={opacity}/>;}
 function setMemoryFill(mesh:Mesh,value:number|null){
  mesh.visible=value!==null&&value>0;

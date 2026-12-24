@@ -30,6 +30,10 @@ Les CPU/mémoires marqués `+` sont des minima de groupes hétérogènes, pas le
 
 Voir [profil et hypothèses](docs/profil-fourni.md). Atlas et Aurore restent disponibles. L’ancienne hypothèse Cluster 31 est archivée et n’est plus proposée comme profil fidèle.
 
+## Comparer les partitions
+
+Dans la barre de la carte, **Socles** sélectionne une mesure pour toutes les terrasses. Les files de jobs occupent le parvis avant. Les socles de ressources se trouvent sur des plateformes surélevées à l’arrière des terrasses. Le socle garde sa position et porte une turbine CPU, un rack GPU, une cuve RAM ou des plateaux SSD. La taille compare la capacité des partitions pour la ressource choisie. Le remplissage indique le rapport entre le total alloué ou occupé et la capacité correspondante. Un astérisque signale une couverture partielle, un point d’interrogation une donnée inconnue. Cliquez sur un socle ou son étiquette pour ouvrir les quatre lectures, puis sur **Cadrer les nœuds**. Les partitions peuvent partager des nœuds : leurs totaux ne s’additionnent pas. **Durée maximale** retrouve les horloges.
+
 ## Lire le paysage
 
 Chaque nœud est un petit complexe régulier : **CPU à gauche**, **mémoire à l’arrière**, **GPU à droite uniquement s’il existe**. Les turbines, cuves et cassettes restent reconnaissables sans couleur. Les formes sont simples et ne décrivent pas un site physique.
