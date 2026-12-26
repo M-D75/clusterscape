@@ -28,6 +28,11 @@ for(const x of [-.096,.096])for(const z of [-.098,.098]){
 }
 box(pod,0,.036,.109,.23,.023,.012,'#ffe0a2');
 const capsule=paintedGeometry(pod);
+const signParts:Piece[]=[];
+for(const x of [-.54,.54])box(signParts,x,.58,-1,.082,1.14,.085,'#c29c64');
+box(signParts,0,1.14,-1,1.42,.34,.12,'#805e37');
+box(signParts,0,1.31,-1,1.49,.045,.16,'#ffe0a2');
+const raisedSign=paintedGeometry(signParts);
 const cargo=new BoxGeometry(.46,.19,.28);
 export function WaitingCapsules({jobs,selected=false}:{jobs:number;selected?:boolean}){
  const {positions,bundled}=capsuleLayout(jobs);
@@ -35,6 +40,7 @@ export function WaitingCapsules({jobs,selected=false}:{jobs:number;selected?:boo
   <mesh geometry={shelter}><meshStandardMaterial vertexColors roughness={.71}/></mesh>
   <mesh geometry={roof} position={[0,.888,0]}><meshStandardMaterial color="#9cd4d8" transparent opacity={.22} depthWrite={false} roughness={.36}/></mesh>
   <mesh position={[0,.10,-.82]}><boxGeometry args={[1.42,.032,.018]}/><meshBasicMaterial color={selected?'#fff0c2':'#bc9468'}/></mesh>
+  {jobs>0&&<mesh name="raised-queue-sign" geometry={raisedSign}><meshStandardMaterial vertexColors/></mesh>}
   {positions.map((position,i)=><mesh key={i} position={position} rotation={[0,.2*Math.sin(i*2),0]} geometry={capsule}><meshStandardMaterial vertexColors/></mesh>)}
   {bundled>0&&<group position={[.39,.19,.59]}><mesh geometry={cargo}><meshStandardMaterial color="#ac7944"/></mesh><mesh position={[0,.103,0]}><boxGeometry args={[.36,.018,.05]}/><meshBasicMaterial color="#ffc77b"/></mesh></group>}
  </group>;

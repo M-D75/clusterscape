@@ -80,3 +80,7 @@
 .partition-clock small{background:#102733;color:#edf2f3;border-radius:3px;padding:1px 4px;font-variant-numeric:tabular-nums}
 .partition-clock.dim,.partition-cluster.user-dim{opacity:.48}
 .waiting-count.user-dim{opacity:.48}
+
+.waiting-count.queue-sign{position:relative;width:max-content;min-width:42px;height:24px;padding:1px 5px;justify-content:center;gap:3px;border:1px solid #ffd69a;border-top-width:2px;border-radius:3px;background:#392a1b;color:#fff4da;white-space:nowrap;font-size:12px}
+.queue-sign b{font-weight:700;font-variant-numeric:tabular-nums}
+.queue-sign-leader{position:absolute;left:50%;top:50%;height:1px;background:#ffd69a;transform-origin:left center;pointer-events:none}
