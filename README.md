@@ -36,11 +36,11 @@ Dans la barre de la carte, **Socles** sélectionne une mesure pour toutes les te
 
 ## Lire le paysage
 
-Chaque nœud est un petit complexe régulier : **CPU à gauche**, **mémoire à l’arrière**, **GPU à droite uniquement s’il existe**. Les turbines, cuves et cassettes restent reconnaissables sans couleur. Les formes sont simples et ne décrivent pas un site physique.
+Chaque nœud est un petit complexe régulier : **turbine CPU au centre ou à gauche**, **RAM à l’arrière**, **rack GPU à droite** et **plateaux SSD à l’avant gauche** selon le matériel déclaré. Les turbines, cuves et cassettes restent reconnaissables sans couleur. Les formes sont simples et ne décrivent pas un site physique.
 
 - Le nombre et la hauteur des modules dépendent des capacités installées dans le cluster observé. **Affichage → Mettre en évidence** isole visuellement une famille. Cliquez sur un équipement pour inspecter sa capacité et ses mesures, ou sur la façade pour inspecter le bâtiment.
-- Allocation : contours verts et petite barre CPU. Réservation : contour bleu/ambre distinct. Job suivi courant : contour clair, halo et symbole ◎.
-- Mesure CPU connue : turbine et vapeur légère en vue proche. Mesure mémoire : remplissage du silo. GPU : mesure non fournie, signal neutre fixe.
+- La couronne fixe indique la capacité CPU (2 CPU par dent). Le secteur clair de la turbine montre la fraction allouée. Une réservation porte un contour bleu/ambre et le job suivi un halo avec le symbole ◎.
+- Mesure CPU connue : turbine et vapeur légère en vue proche. Mesure mémoire : remplissage du silo. La fiche GPU donne le nombre de cartes allouées sur le nombre installé. La pile SSD se remplit étage par étage, depuis la base, selon l’occupation locale en Gio.
 - Inconnu : hachure, réservoir filaire et texte `?`, jamais assimilé à zéro. Maintenance, invalide et down sont distincts. Les effets s’arrêtent si les données sont périmées ou si le mouvement réduit est préféré.
 - Au dézoom, les positions et complexes demeurent ; seuls les détails disparaissent progressivement. Aucun regroupement en une centrale unique.
 
@@ -103,7 +103,7 @@ Les zones d’attente portent aussi des capsules : une par job jusqu’à huit, 
 
 Des voies symboliques relient le centre aux entrées des partitions. Depuis chaque parvis vitré, les impulsions dorées suivent les voies de desserte jusqu’au premier nœud alloué. Elles représentent uniquement un passage observé de `queued` à `running` pour la même soumission ; le chargement initial et les changements de producteur ne créent pas de départ. Elles durent trois secondes, avec un budget de 24 admissions visibles, sans prétention de débit réseau ni de temps de trajet. Les effets sont suspendus sur données périmées ; le mouvement réduit conserve les routes et bandes fixes.
 
-Les capsules ambrées se regroupent sous un abri visible à chaque zoom, avec un lot au-delà de huit jobs. Le compteur donne toujours le total exact. Les voies de desserte restent visibles quand la file est vide. En vue rapprochée, les agents occupent le trottoir au pied des nœuds. Les branches d’une admission multi-nœuds et celles du job suivi indiquent toutes les destinations allouées.
+Les capsules ambrées se regroupent sous un abri visible à chaque zoom, avec un lot au-delà de huit jobs. Une file non vide lève un panneau côté route. En vue globale, son sablier et son chiffre donnent l’effectif. Si les repères manquent de place, ouvrez **Attente** pour lire le total exact de chaque file non vide. Au zoom, un compteur peut apparaître près du parvis si la place le permet. Les voies de desserte restent visibles quand la file est vide. En vue rapprochée, les agents occupent le trottoir au pied des nœuds. Les branches d’une admission multi-nœuds et celles du job suivi indiquent toutes les destinations allouées.
 
 ## Vue utilisateur, attente et relecture
 

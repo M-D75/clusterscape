@@ -6,7 +6,9 @@ Les données restent des snapshots simulés v3, sans changement du contrat ni co
 
 Chaque partition a un regroupement des jobs actuellement `queued`. Deux compteurs distincts donnent le nombre de jobs et le nombre d’utilisateurs uniques. Un utilisateur peut avoir plusieurs jobs. Les compteurs sont calculés par identité du job, pas par allocations ou instances graphiques. Ce regroupement n’est pas une file FIFO et ne représente pas un ordre de passage.
 
-Un disque discret marque la zone à l’entrée de chaque partition. Les appartenances partagées utilisent des disques distincts devant leur groupe physique, sans recopier les bâtiments. Au niveau global, chaque badge de groupe de placement associe son résumé d’états à un bouton d’attente. Pour les partitions partagées sans groupe propre (Atlas), tous les regroupements restent accessibles dans le panneau des partitions et le marqueur du filtre choisi.
+Une verrière marque le parvis d’attente à l’avant de chaque terrasse, du côté de la route. Le socle surélevé à l’arrière résume les ressources des nœuds de la partition. La file, elle, regroupe les jobs soumis à cette partition, même quand ses nœuds sont partagés.
+
+Une file non vide lève un panneau côté route. En vue globale, son sablier et son chiffre donnent le nombre de jobs en attente. Un clic ouvre la file. Si la place manque pour afficher le chiffre, ouvrez **Attente** sur la carte pour choisir une file non vide et lire son effectif. Au cadrage rapproché ou dans un périmètre filtré, un compteur peut apparaître près du parvis si la place le permet. Pendant le suivi d’un job, le repère du parvis identifie le parcours de ce job.
 
 Le clic ouvre un panneau de zone, sans filtrer ni déplacer automatiquement la caméra. Il présente les utilisateurs regroupés, puis les jobs de chaque utilisateur. Sa recherche porte uniquement sur les jobs en attente de cette partition, par utilisateur, identifiant ou nom. Liste complète et défilante, sans limitation silencieuse. Un job qui commence quitte immédiatement cette liste ; une recherche peut donc ne plus le trouver dans la zone. Sa fiche de suivi globale continue à montrer son état courant.
 
